@@ -1,3 +1,4 @@
+import { tiltHandlers } from '../three/tilt';
 import { Card } from "@astryxdesign/core/Card";
 import { Star } from 'lucide-react';
 
@@ -50,8 +51,9 @@ const ReviewsSection = ({ darkMode }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {reviews.map((review, index) => (
             <Card
+              {...tiltHandlers}
               key={index}
-              className={`rounded-2xl p-6 transition-all duration-300 transform hover:scale-105 ${
+              className={`rounded-2xl p-6 transition-all duration-300 ${
                 darkMode
                   ? 'bg-ink-surface/50 border border-ink-muted/30 hover:border-gblue-soft/50'
                   : 'bg-white/50 border border-paper-muted/20 hover:border-gblue-strong/50'

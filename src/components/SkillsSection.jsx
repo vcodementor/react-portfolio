@@ -1,3 +1,4 @@
+import { tiltHandlers } from '../three/tilt';
 import { Card } from "@astryxdesign/core/Card";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, Pagination } from "swiper/modules";
@@ -80,7 +81,8 @@ const SkillsSection = ({ darkMode }) => {
         >
           {skillCategories.map((category, idx) => (
             <SwiperSlide key={idx} className="h-auto cusotm-swipe">
-              <Card className={`flex flex-col h-full p-6 rounded-3xl transition-all duration-300 shadow-md ${
+              <Card
+              {...tiltHandlers} className={`flex flex-col h-full p-6 rounded-3xl transition-all duration-300 shadow-md ${
                 darkMode
                   ? 'bg-ink-surface border border-ink-muted/30 hover:border-gblue-soft/50'
                   : 'bg-paper border border-paper-muted/20 hover:border-gblue-strong/50'

@@ -1,3 +1,4 @@
+import { tiltHandlers } from '../three/tilt';
 import { Card } from "@astryxdesign/core/Card";
 import { ExternalLink } from "lucide-react";
 
@@ -75,8 +76,9 @@ const ProjectsSection = ({ darkMode }) => {
           {projects.map((project, index) => (
             <a href={project.link} target="_blank" title={project.title} rel="noopener noreferrer">
             <Card
+              {...tiltHandlers}
               key={index}
-              className={`group relative rounded-2xl p-6 transition-all duration-300 transform hover:scale-105 ${
+              className={`group relative rounded-2xl p-6 transition-all duration-300 ${
                 darkMode
                   ? 'bg-ink-surface/50 border border-ink-muted/30 hover:border-gblue-soft/50 hover:shadow-2xl hover:shadow-gblue-soft/10'
                   : 'bg-white/50 border border-paper-muted/20 hover:border-gblue-strong/50 hover:shadow-2xl hover:shadow-gblue-strong/10'
