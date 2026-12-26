@@ -40,13 +40,13 @@ const SkillsSection = ({ darkMode }) => {
     {
       title: "Cloud & DevOps",
       icon: <Cloud className="w-10 h-10" />,
-      skills: ["AWS", "Azure", "Docker", "Kubernetes", "CI/CD", "Terraform", 'Jenkins', "Monitoring"]
+      skills: ["AWS", "Azure", "Docker", "Kubernetes", "CI/CD", "Terraform", 'Jenkins', "Monitoring", 'Grafana', 'prometheus', 'Ansible', 'DataDog', 'NewRelic', 'DataBrick']
     },
     
     {
       title: "Digital Marketing",
       icon: <Code className="w-10 h-10" />,
-      skills: ['Figma', 'Adobe XD', 'SEO', 'Social Media Marketing', 'Sendgrid', 'Mailchimp']
+      skills: ['Figma', 'Adobe XD', 'SEO', 'Social Media Marketing', 'Sendgrid', 'Mailchimp','Sendy']
     },
   ];
 
