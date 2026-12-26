@@ -21,6 +21,7 @@ jest.mock('three', () => {
   return {
     Scene: Obj, PerspectiveCamera: Obj, Group: Obj, Mesh: Obj,
     BoxGeometry: Obj, MeshBasicMaterial: Obj, GridHelper: Obj,
+    AmbientLight: Obj, DirectionalLight: Obj,
     WebGLRenderer: class {
       constructor() {
         if (mockFail) throw new Error('no webgl');
@@ -34,6 +35,16 @@ jest.mock('three', () => {
     },
   };
 });
+
+let mockLoad;
+jest.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({
+  GLTFLoader: class {
+    load(url, onLoad, onProgress, onError) {
+      mockLoad = url;
+      onError(new Error('404'));
+    }
+  },
+}));
 
 const media = (matches) => () => ({ matches, addEventListener() {}, removeEventListener() {} });
 
@@ -61,4 +72,9 @@ test('no animation loop with reduced motion', () => {
   render(<TradingBackground darkMode />);
   expect(window.requestAnimationFrame).not.toHaveBeenCalled();
   expect(mockRenderer.render).toHaveBeenCalledTimes(1);
+});
+
+test('page renders when model load fails', () => {
+  expect(() => render(<TradingBackground darkMode />)).not.toThrow();
+  expect(mockLoad).toBe('/models/trading-prop.glb');
 });

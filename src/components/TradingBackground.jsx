@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeCandles } from '../three/candles';
 
 const TradingBackground = ({ darkMode }) => {
@@ -56,6 +57,31 @@ const TradingBackground = ({ darkMode }) => {
     };
 
     const draw = () => renderer.render(scene, camera);
+    let prop;
+    let gone = false;
+    const disposeProp = (model) => model?.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
+    if (window.innerWidth >= 1024) {
+      const sun = new THREE.DirectionalLight(0xffffff, 2);
+      sun.position.set(3, 5, 8);
+      scene.add(sun);
+      scene.add(new THREE.AmbientLight(0xffffff, 1));
+      new GLTFLoader().load(
+        '/models/trading-prop.glb',
+        (gltf) => {
+          if (gone) return disposeProp(gltf.scene);
+          prop = gltf.scene;
+          prop.position.set(6, -3, 1);
+          prop.rotation.y = -0.6;
+          chart.add(prop);
+          draw();
+        },
+        undefined,
+        () => {} // decoration only: the chart stays without it
+      );
+    }
     const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let frame;
     const loop = () => {
@@ -83,6 +109,8 @@ const TradingBackground = ({ darkMode }) => {
 
     return () => {
       cancelAnimationFrame(frame);
+      gone = true;
+      disposeProp(prop);
       window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('resize', onResize);
       motion?.removeEventListener('change', start);
