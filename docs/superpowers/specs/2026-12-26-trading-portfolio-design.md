@@ -29,3 +29,6 @@ Real market data, login, trading features, new pages, text/link changes.
 - 21st.dev: reference for tilt card, ticker and hero (needs `21st login`).
 - Meta Astryx: buttons and cards, themed with the Google palette. Needs React 19, so React is upgraded and unused `@react-three` packages removed.
 - Stitch: optional hero mockup.
+
+## Update: Full Stack AI Developer portfolio
+Owner request: "make Full stack AI developer portfolio website". The site presents Vivek Patel as a Full Stack AI Developer; AI work comes first. This replaces the "no text changes" non-goal for positioning text. Trading look, 3D and Google palette stay. No invented projects, clients or numbers.

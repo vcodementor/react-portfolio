@@ -10,6 +10,11 @@ import { Code, Globe, Database, Cloud } from "lucide-react";
 const SkillsSection = ({ darkMode }) => {
   const skillCategories = [
     {
+      title: "AI/ML",
+      icon: <Code className="w-10 h-10" />,
+      skills: ['LangChain', 'LangGraph', 'N8N', 'Autogen', 'Prompt Engineering']
+    },
+    {
       title: "Frontend Development",
       icon: <Globe className="w-10 h-10" />,
       skills: ["React", "Next.js", "Vue", "Angular", "TypeScript", "Tailwind CSS", "Three.js", "Bootstrap", "HTML", "CSS", "Javascript"]
@@ -23,11 +28,6 @@ const SkillsSection = ({ darkMode }) => {
       title: "Web & Mobile Development",
       icon: <Code className="w-10 h-10" />,
       skills: ['Wordpress', 'Shopify', 'Webflow', 'Wix', 'Magento', 'Cordova', 'Ionic', 'React Native']
-    },
-    {
-      title: "AI/ML",
-      icon: <Code className="w-10 h-10" />,
-      skills: ['LangChain', 'LangGraph', 'N8N', 'Autogen', 'Prompt Engineering']
     },
      {
       title: "Cyber Security & Pen Testing",

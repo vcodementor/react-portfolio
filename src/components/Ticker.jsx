@@ -1,4 +1,4 @@
-const symbols = ['REACT', 'NODE', 'PYTHON', 'AWS', 'DOCKER', 'NEXTJS', 'LANGCHAIN', 'SEO', 'SHOPIFY', 'FLUTTER'];
+const symbols = ['LANGCHAIN', 'LANGGRAPH', 'AUTOGEN', 'N8N', 'PYTHON', 'FASTAPI', 'REACT', 'NODE', 'AWS', 'DOCKER'];
 
 const Ticker = ({ darkMode }) => (
   <div className={`overflow-hidden border-t py-1 text-xs font-semibold ${

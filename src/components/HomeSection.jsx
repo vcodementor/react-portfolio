@@ -5,7 +5,7 @@ import SkillsSection from './SkillsSection';
 import ReviewsSection from './ReviewsSection';
 
 const HomeSection = ({ darkMode, dispatch }) => {
-  const skills = ['Full Stack Development', 'Web Developer', 'Mobile  Application Developer' , 'E-commerce Solutions', 'SEO', 'AI & Machine Learning', 'Social Media Marekting',];
+  const skills = ['AI Agents & LLM Apps', 'AI & Machine Learning', 'Full Stack Development', 'Web Development', 'Mobile Application Development', 'E-commerce Solutions', 'SEO', 'Social Media Marketing'];
   const [currentSkill, setCurrentSkill] = useState(0);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ const HomeSection = ({ darkMode, dispatch }) => {
         <h1 className={`text-5xl md:text-7xl font-bold mb-6 ${
           darkMode ? 'text-white' : 'text-ink'
         }`}>
-          Full Stack <span className={`${darkMode ? 'text-gblue-soft' : 'text-gblue-strong'}`}>
+          Full Stack AI <span className={`${darkMode ? 'text-gblue-soft' : 'text-gblue-strong'}`}>
             Developer
           </span>
         </h1>
@@ -54,8 +54,8 @@ const HomeSection = ({ darkMode, dispatch }) => {
         <p className={`text-lg md:text-xl mb-12 max-w-3xl mx-auto leading-relaxed ${
           darkMode ? 'text-ink-muted' : 'text-paper-muted'
         }`}>
-          Crafting comprehensive digital solutions from concept to deployment. 
-          Expertise in modern web technologies, cloud architecture, search optimization, and conversion-focused marketing strategies.
+          Building AI-powered products from concept to deployment: agents and LLM apps with LangChain and LangGraph, automation with n8n,
+          and the full stack around them, from web and mobile to cloud.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
