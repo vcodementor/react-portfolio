@@ -10,12 +10,12 @@ const Navigation = ({ state, dispatch }) => {
 
   return (
     <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-      state.darkMode ? 'bg-gray-900/90 border-cyan-500/20' : 'bg-white/90 border-indigo-200'
+      state.darkMode ? 'bg-ink/90 border-gblue-soft/20' : 'bg-white/90 border-gblue/30'
     } backdrop-blur-md border-b`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <div className={`text-2xl font-bold ${state.darkMode ? 'text-cyan-400' : 'text-indigo-600'}`}>
-            Vcode<span className={state.darkMode ? 'text-green-400' : 'text-purple-600'}>Mentor</span>
+          <div className={`text-2xl font-bold ${state.darkMode ? 'text-gblue-soft' : 'text-gblue-strong'}`}>
+            Vcode<span className={state.darkMode ? 'text-ggreen' : 'text-gblue-strong'}>Mentor</span>
           </div>
 
           {/* Desktop Navigation */}
@@ -27,11 +27,11 @@ const Navigation = ({ state, dispatch }) => {
                 className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-all duration-300 ${
                   state.activeSection === id
                     ? state.darkMode
-                      ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                      : 'bg-indigo-100 text-indigo-600 border border-indigo-200'
+                      ? 'bg-gblue-soft/20 text-gblue-soft border border-gblue-soft/30'
+                      : 'bg-gblue/10 text-gblue-strong border border-gblue/30'
                     : state.darkMode
-                      ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800/50'
-                      : 'text-gray-600 hover:text-indigo-600 hover:bg-gray-100/50'
+                      ? 'text-ink-text hover:text-gblue-soft hover:bg-ink-surface/50'
+                      : 'text-paper-muted hover:text-gblue-strong hover:bg-paper-surface/50'
                 }`}
               >
                 <Icon size={18} />
@@ -46,8 +46,8 @@ const Navigation = ({ state, dispatch }) => {
               onClick={() => dispatch({ type: 'TOGGLE_THEME' })}
               className={`p-2 rounded-lg transition-all duration-300 ${
                 state.darkMode
-                  ? 'bg-gray-800 text-yellow-400 hover:bg-gray-700'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-ink-surface text-gyellow hover:bg-ink-muted/30'
+                  : 'bg-paper-surface text-paper-muted hover:bg-paper-surface'
               }`}
             >
               {state.darkMode ? <Sun size={20} /> : <Moon size={20} />}
@@ -56,7 +56,7 @@ const Navigation = ({ state, dispatch }) => {
             <button
               onClick={() => dispatch({ type: 'TOGGLE_MENU' })}
               className={`md:hidden p-2 rounded-lg ${
-                state.darkMode ? 'text-gray-300' : 'text-gray-600'
+                state.darkMode ? 'text-ink-text' : 'text-paper-muted'
               }`}
             >
               {state.isMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -66,7 +66,7 @@ const Navigation = ({ state, dispatch }) => {
 
         {/* Mobile Navigation */}
         {state.isMenuOpen && (
-          <div className={`md:hidden py-4 ${state.darkMode ? 'border-gray-700' : 'border-gray-200'} border-t`}>
+          <div className={`md:hidden py-4 ${state.darkMode ? 'border-ink-muted/30' : 'border-paper-muted/20'} border-t`}>
             {navItems.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -77,11 +77,11 @@ const Navigation = ({ state, dispatch }) => {
                 className={`flex items-center space-x-3 w-full px-4 py-3 rounded-lg transition-all duration-300 ${
                   state.activeSection === id
                     ? state.darkMode
-                      ? 'bg-cyan-500/20 text-cyan-400'
-                      : 'bg-indigo-100 text-indigo-600'
+                      ? 'bg-gblue-soft/20 text-gblue-soft'
+                      : 'bg-gblue/10 text-gblue-strong'
                     : state.darkMode
-                      ? 'text-gray-300 hover:bg-gray-800/50'
-                      : 'text-gray-600 hover:bg-gray-100/50'
+                      ? 'text-ink-text hover:bg-ink-surface/50'
+                      : 'text-paper-muted hover:bg-paper-surface/50'
                 }`}
               >
                 <Icon size={20} />

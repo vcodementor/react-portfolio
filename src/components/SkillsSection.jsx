@@ -1,3 +1,4 @@
+import { Card } from "@astryxdesign/core/Card";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, Pagination } from "swiper/modules";
 import "swiper/css";
@@ -55,12 +56,12 @@ const SkillsSection = ({ darkMode }) => {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
           <h2 className={`text-4xl md:text-5xl font-bold mb-4 ${
-            darkMode ? "text-white" : "text-gray-900"
+            darkMode ? "text-white" : "text-ink"
           }`}>
-            My <span className={darkMode ? "text-cyan-400" : "text-indigo-600"}>Skills</span>
+            My <span className={darkMode ? "text-gblue-soft" : "text-gblue-strong"}>Skills</span>
           </h2>
           <p className={`text-lg ${
-            darkMode ? "text-gray-300" : "text-gray-600"
+            darkMode ? "text-ink-text" : "text-paper-muted"
           }`}>
             A broad range of tools and technologies across development and design
           </p>
@@ -79,17 +80,17 @@ const SkillsSection = ({ darkMode }) => {
         >
           {skillCategories.map((category, idx) => (
             <SwiperSlide key={idx} className="h-auto cusotm-swipe">
-              <div className={`flex flex-col h-full p-6 rounded-3xl transition-all duration-300 shadow-md ${
+              <Card className={`flex flex-col h-full p-6 rounded-3xl transition-all duration-300 shadow-md ${
                 darkMode
-                  ? 'bg-gradient-to-br from-gray-800 to-gray-900 border border-gray-700 hover:border-cyan-500/50'
-                  : 'bg-gradient-to-br from-white to-gray-100 border border-gray-200 hover:border-indigo-300/50'
+                  ? 'bg-ink-surface border border-ink-muted/30 hover:border-gblue-soft/50'
+                  : 'bg-paper border border-paper-muted/20 hover:border-gblue-strong/50'
               }`}>
                 <div className={`flex items-center mb-4 gap-3 ${
-                  darkMode ? 'text-cyan-400' : 'text-indigo-600'
+                  darkMode ? 'text-gblue-soft' : 'text-gblue-strong'
                 }`}>
                   {category.icon}
                   <h3 className={`text-xl font-bold ${
-                    darkMode ? "text-white" : "text-gray-800"
+                    darkMode ? "text-white" : "text-ink"
                   }`}>
                     {category.title}
                   </h3>
@@ -100,15 +101,15 @@ const SkillsSection = ({ darkMode }) => {
                       key={i}
                       className={`px-3 py-1 rounded-full text-sm font-medium transition hover:scale-105 ${
                         darkMode
-                          ? 'bg-gray-700/50 text-gray-200 hover:bg-cyan-500/30 hover:text-cyan-300'
-                          : 'bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-600'
+                          ? 'bg-ink-muted/20 text-ink-text hover:bg-gblue-soft/30 hover:text-gblue-soft'
+                          : 'bg-paper-surface text-paper-muted hover:bg-gblue/10 hover:text-gblue-strong'
                       }`}
                     >
                       {skill}
                     </span>
                   ))}
                 </div>
-              </div>
+              </Card>
             </SwiperSlide>
           ))}
         </Swiper>

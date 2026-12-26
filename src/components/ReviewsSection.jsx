@@ -1,3 +1,4 @@
+import { Card } from "@astryxdesign/core/Card";
 import { Star } from 'lucide-react';
 
 const ReviewsSection = ({ darkMode }) => {
@@ -33,14 +34,14 @@ const ReviewsSection = ({ darkMode }) => {
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-16">
           <h2 className={`text-4xl md:text-5xl font-bold mb-6 ${
-            darkMode ? 'text-white' : 'text-gray-900'
+            darkMode ? 'text-white' : 'text-ink'
           }`}>
             Client <span className={`${
-              darkMode ? 'text-cyan-400' : 'text-indigo-600'
+              darkMode ? 'text-gblue-soft' : 'text-gblue-strong'
             }`}>Reviews</span>
           </h2>
           <p className={`text-xl max-w-3xl mx-auto ${
-            darkMode ? 'text-gray-400' : 'text-gray-600'
+            darkMode ? 'text-ink-muted' : 'text-paper-muted'
           }`}>
             What clients say about working with me
           </p>
@@ -48,12 +49,12 @@ const ReviewsSection = ({ darkMode }) => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {reviews.map((review, index) => (
-            <div
+            <Card
               key={index}
               className={`rounded-2xl p-6 transition-all duration-300 transform hover:scale-105 ${
                 darkMode
-                  ? 'bg-gray-800/50 border border-gray-700/50 hover:border-cyan-500/50'
-                  : 'bg-white/50 border border-gray-200/50 hover:border-indigo-300/50'
+                  ? 'bg-ink-surface/50 border border-ink-muted/30 hover:border-gblue-soft/50'
+                  : 'bg-white/50 border border-paper-muted/20 hover:border-gblue-strong/50'
               } backdrop-blur-sm`}
             >
               <div className="flex items-center space-x-4 mb-4">
@@ -64,12 +65,12 @@ const ReviewsSection = ({ darkMode }) => {
                   />
                 <div>
                   <h4 className={`font-bold ${
-                    darkMode ? 'text-white' : 'text-gray-900'
+                    darkMode ? 'text-white' : 'text-ink'
                   }`}>
                     {review.name}
                   </h4>
                   <p className={`text-sm ${
-                    darkMode ? 'text-gray-400' : 'text-gray-600'
+                    darkMode ? 'text-ink-muted' : 'text-paper-muted'
                   }`}>
                     {review.role} at {review.company}
                   </p>
@@ -81,18 +82,18 @@ const ReviewsSection = ({ darkMode }) => {
                     key={i}
                     size={16}
                     className={`${
-                      darkMode ? 'text-yellow-400' : 'text-yellow-500'
+                      darkMode ? 'text-gyellow' : 'text-gyellow'
                     }`}
                     fill="currentColor"
                   />
                 ))}
               </div>
               <p className={`${
-                darkMode ? 'text-gray-300' : 'text-gray-600'
+                darkMode ? 'text-ink-text' : 'text-paper-muted'
               }`}>
                 "{review.content}"
               </p>
-            </div>
+            </Card>
           ))}
         </div>
       </div>

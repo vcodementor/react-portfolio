@@ -38,15 +38,15 @@ const BlogsSection = ({ darkMode }) => {
         <div className="text-center mb-16">
           <h2
             className={`text-4xl md:text-5xl font-bold mb-6 ${
-              darkMode ? 'text-white' : 'text-gray-900'
+              darkMode ? 'text-white' : 'text-ink'
             }`}
           >
             Latest{' '}
-            <span className={`${darkMode ? 'text-cyan-400' : 'text-indigo-600'}`}>Blogs</span>
+            <span className={`${darkMode ? 'text-gblue-soft' : 'text-gblue-strong'}`}>Blogs</span>
           </h2>
           <p
             className={`text-xl max-w-3xl mx-auto ${
-              darkMode ? 'text-gray-400' : 'text-gray-600'
+              darkMode ? 'text-ink-muted' : 'text-paper-muted'
             }`}
           >
             Insights and tutorials from my Medium blog
@@ -62,8 +62,8 @@ const BlogsSection = ({ darkMode }) => {
               rel="noopener noreferrer"
               className={`group rounded-2xl  transition-all duration-300 transform hover:scale-105 ${
                 darkMode
-                  ? 'bg-gray-800/50 border border-gray-700/50 hover:border-cyan-500/50'
-                  : 'bg-white/50 border border-gray-200/50 hover:border-indigo-300/50'
+                  ? 'bg-ink-surface/50 border border-ink-muted/30 hover:border-gblue-soft/50'
+                  : 'bg-white/50 border border-paper-muted/20 hover:border-gblue-strong/50'
               } backdrop-blur-sm cursor-pointer block`}
             >
               <div className="relative flex items-center justify-between mb-4">
@@ -74,7 +74,7 @@ const BlogsSection = ({ darkMode }) => {
                 />
                 <div
                   className={`inline-block px-3 py-1 absolute top-4 left-6 rounded-full text-sm font-medium ${
-                    darkMode ? 'bg-cyan-700 text-cyan-400' : 'bg-indigo-100 text-indigo-600'
+                    darkMode ? 'bg-ink text-gblue-soft' : 'bg-gblue/10 text-gblue-strong'
                   }`}
                 >
                   {blog.category}
@@ -84,15 +84,15 @@ const BlogsSection = ({ darkMode }) => {
               <h3
                 className={`text-xl font-bold mb-3 transition-colors duration-300 ${
                   darkMode
-                    ? 'text-white group-hover:text-cyan-400'
-                    : 'text-gray-900 group-hover:text-indigo-600'
+                    ? 'text-white group-hover:text-gblue-soft'
+                    : 'text-ink group-hover:text-gblue-strong'
                 }`}
               >
                 {blog.title}
               </h3>
               <p
                 className={`mb-4 leading-relaxed ${
-                  darkMode ? 'text-gray-400' : 'text-gray-600'
+                  darkMode ? 'text-ink-muted' : 'text-paper-muted'
                 }`}
               >
                 {blog.excerpt}
@@ -102,8 +102,8 @@ const BlogsSection = ({ darkMode }) => {
                   <span
                     key={index}
                           className={`px-2 py-1 text-xs rounded-full ${
-                            darkMode  ? 'text-cyan-400 group-hover:text-cyan-300'
-                    : 'text-indigo-600 group-hover:text-indigo-500'
+                            darkMode  ? 'text-gblue-soft group-hover:text-gblue-soft'
+                    : 'text-gblue-strong group-hover:text-gblue-strong'
                           }`}
                         >
                           {tag}
@@ -112,8 +112,8 @@ const BlogsSection = ({ darkMode }) => {
               </div> 
               <div  className={`flex items-center justify-between text-sm font-medium transition-all duration-300 ${
                   darkMode
-                    ? 'text-cyan-400 group-hover:text-cyan-300'
-                    : 'text-indigo-600 group-hover:text-indigo-500'
+                    ? 'text-gblue-soft group-hover:text-gblue-soft'
+                    : 'text-gblue-strong group-hover:text-gblue-strong'
                 }`}>
                 <div className="flex items-center">
                   <div className="flex items-center">
@@ -123,7 +123,7 @@ const BlogsSection = ({ darkMode }) => {
                     <span>{new Date(blog.date).toLocaleDateString()}</span>
                   </div>
                 </div>
-                <span className="text-xs font-medium text-green-500">
+                <span className="text-xs font-medium text-ggreen">
                   {blog.readTime}
                 </span>
               </div>

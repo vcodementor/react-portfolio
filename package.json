@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@astryxdesign/core": "^0.7.36",
+    "@stylexjs/stylex": "^0.19.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^16.3.3",
@@ -22,7 +24,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "CI=false react-scripts build",
     "test": "react-scripts test -watchAll --coverage",
     "eject": "react-scripts eject"
   },

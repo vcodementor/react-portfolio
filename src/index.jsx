@@ -4,6 +4,8 @@ import reportWebVitals from './reportWebVitals';
 
 
 import './index.css';
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
 import App from './App';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

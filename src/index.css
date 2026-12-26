@@ -1,14 +1,12 @@
-@import 'tailwindcss/base';
-@import 'tailwindcss/components';
-@import 'tailwindcss/utilities';
-/* @import url("https://fonts.googleapis.com/css2?family=roboto&display=swap"); */
+/* Preflight goes in the lowest layer, otherwise it overrides Astryx component styles. */
+@layer tw-preflight, reset, astryx-base, astryx-theme;
 
-body {
-  /* font-family: "VT323",
-  monospace; */
+@layer tw-preflight {
+  @tailwind base;
 }
+@tailwind components;
+@tailwind utilities;
 
 .cusotm-swipe{
   height: auto !important;
 }
-

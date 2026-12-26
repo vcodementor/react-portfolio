@@ -1,3 +1,5 @@
+import { Theme } from "@astryxdesign/core/theme";
+import { googleTheme } from "../theme/google";
 import useGlobalState from "../redux/useGlobalState";
 import BlogsSection from "./BlogsSection";
 import ContactSection from "./ContactSection";
@@ -26,10 +28,11 @@ const Portfolio = () => {
   };
 
   return (
-    <div className={`min-h-screen transition-all duration-500 ${
+    <Theme theme={googleTheme} mode={state.darkMode ? 'dark' : 'light'}>
+    <div className={`relative isolate min-h-screen transition-all duration-500 ${
       state.darkMode 
-        ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-black text-white' 
-        : 'bg-gradient-to-br from-gray-50 via-white to-gray-100 text-gray-900'
+        ? 'bg-ink text-ink-text'
+        : 'bg-paper text-ink'
     }`}>
       <ThreeBackground darkMode={state.darkMode} />
       <Navigation state={state} dispatch={dispatch} />
@@ -38,6 +41,7 @@ const Portfolio = () => {
       </main>
       <Footer state={state} />
     </div>
+    </Theme>
   );
 };
 
