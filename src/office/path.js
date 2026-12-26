@@ -2,9 +2,9 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export const rooms = [
   ['home', 'Developer desk'],
+  ['ai', 'AI lab'],
   ['stack', 'Server room'],
   ['projects', 'Project wall'],
-  ['market', 'Trading desk'],
   ['reviews', 'Lounge'],
   ['blogs', 'Library'],
   ['contact', 'Reception'],

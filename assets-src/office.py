@@ -147,8 +147,38 @@ part(ball, (0, -0.25, -0.18), 0.08, GREEN, glow=1.5)
 part(ball, (0, 0, 1.0), 0.11, YELLOW, glow=2.0)
 plant(-3.6, y + 1.2)
 
-# 1 server room
+# 1 AI lab: a floating neural network over a projector, inside a spinning ring
 y = ROOM
+cyl((0.3, y, 0.2), 1.5, 0.4, DARK)
+cyl((0.3, y, 0.43), 1.15, 0.06, BLUE, glow=2.0)
+layers = (3, 5, 5, 3)
+points = []
+for li, count in enumerate(layers):
+    points.append([(-2.1 + li * 1.6, y, 2.7 + (n - (count - 1) / 2) * 0.72) for n in range(count)])
+k = 0
+for li, column in enumerate(points):
+    for n, p in enumerate(column):
+        ball(p, 0.19, COLORS[li], name=f'node_{k:02d}', glow=1.6)
+        k += 1
+for left, right in zip(points, points[1:]):
+    for p in left:
+        for q in right:
+            d = [b - a for a, b in zip(p, q)]
+            length = math.sqrt(sum(v * v for v in d))
+            o = box(((p[0] + q[0]) / 2, y, (p[2] + q[2]) / 2), (length, 0.015, 0.015), GREY, bevel=0)
+            o.rotation_euler = (0, -math.atan2(d[2], d[0]), 0)
+bpy.ops.mesh.primitive_torus_add(major_radius=3.6, minor_radius=0.04, location=(0.3, y, 2.7))
+finish('ring', mat(BLUE, 2.0), None)
+for n in range(3):
+    a_ = n * math.tau / 3
+    ball((0.3 + 3.6 * math.cos(a_), y + 3.6 * math.sin(a_), 2.7), 0.2, COLORS[n + 1], name=f'moon{n}', glow=2.0).parent = bpy.data.objects['ring']
+    o = bpy.data.objects[f'moon{n}']
+    o.location = (3.6 * math.cos(a_), 3.6 * math.sin(a_), 0)
+desk(-3.9, y - 0.8, 1.8, 1.0, DARK)
+box((-3.9, y - 0.8, 1.45), (0.9, 0.08, 0.65), BLUE, glow=0.8)
+
+# 2 server room
+y = 2 * ROOM
 for n, x in enumerate((-2.4, -0.6, 1.2, 3.0)):
     box((x, y + 0.6, 1.6), (1.4, 1.2, 3.2), DARK, bevel=0.08)
     for row in range(8):
@@ -159,8 +189,8 @@ for n, x in enumerate((-2.4, -0.6, 1.2, 3.0)):
     box((x, y - 0.6, 0.08), (0.12, 1.2, 0.08), COLORS[n])
 box((0.3, y - 1.2, 0.08), (5.6, 0.12, 0.08), BLUE)
 
-# 2 project wall
-y = 2 * ROOM
+# 3 project wall
+y = 3 * ROOM
 box((0.3, y + 1.0, 2.4), (7.4, 0.25, 4.6), DARK)
 for n in range(6):
     screen(f'screen_p{n}', (-1.95 + (n % 3) * 2.25, y + 0.82, 3.4 - (n // 3) * 1.75), 2.0, 1.45)
@@ -168,18 +198,6 @@ box((0.3, y - 1.0, 0.4), (3.6, 0.8, 0.25), WOOD, bevel=0.1)
 for x in (-1.2, 1.8):
     box((x, y - 1.0, 0.14), (0.15, 0.6, 0.28), DARK)
 plant(-3.9, y + 0.4)
-
-# 3 trading desk
-y = 3 * ROOM
-desk(0.3, y, 6.0, 1.8, DARK)
-screen('screen_market', (-0.85, y + 0.4, 2.3), 2.4, 1.6)
-screen('screen_market2', (1.75, y + 0.4, 2.3), 2.4, 1.6)
-for x in (-0.85, 1.75):
-    cyl((x, y + 0.45, 1.3), 0.08, 0.5, GREY)
-box((0.3, y - 0.4, 1.11), (1.6, 0.5, 0.07), GREY)
-chair(0.3, y - 1.6, GREEN)
-for i, h in enumerate((0.5, 0.8, 0.65, 1.1)):
-    box((3.9 + i * 0.3, y, h / 2), (0.2, 0.2, h), GREEN if i % 2 else RED, glow=0.4)
 
 # 4 lounge
 y = 4 * ROOM
@@ -225,7 +243,7 @@ plant(4.3, y)
 # one mesh per material keeps draw calls low; LEDs stay in three blinking groups
 groups = {}
 for o in bpy.context.scene.objects:
-    if o.type != 'MESH' or o.parent or o.name == 'floor' or o.name.startswith('screen_'):
+    if o.type != 'MESH' or o.parent or o.name == 'floor' or o.name.startswith(('screen_', 'node_', 'ring')):
         continue
     key = o.name[:5] if o.name.startswith('led_') else o.data.materials[0].name
     groups.setdefault(key, []).append(o)

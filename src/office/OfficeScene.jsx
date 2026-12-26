@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { projects } from '../data/projects';
 import { rooms, stationAt, cameraAt, roomTops } from './path';
-import { drawCode, drawBars, drawMarket, drawTitle } from './screens';
+import { drawCode, drawBars, drawTitle } from './screens';
 
 const SPACING = 14; // matches assets-src/office.py
 const ease = (from, to, k) => from + (to - from) * k;
@@ -15,12 +15,9 @@ const stopsFor = (wide) =>
     target: [wide ? -4.2 : 0.3, wide ? 1.4 : 6.8, -i * SPACING],
   }));
 
-const OfficeScene = ({ darkMode, candles = [] }) => {
+const OfficeScene = ({ darkMode }) => {
   const mountRef = useRef(null);
   const themeRef = useRef(null);
-  const candlesRef = useRef(candles);
-  const marketRef = useRef(null);
-  candlesRef.current = candles;
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -58,6 +55,8 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
     let dark = false;
     let gone = false;
     const leds = [];
+    const nodes = [];
+    let ring;
     const screens = {};
     const disposables = [];
 
@@ -80,7 +79,7 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
       mesh.castShadow = false;
       disposables.push(texture, mesh.material);
       screens[mesh.name] = { ctx, texture, draw };
-      paint(mesh.name, mesh.name.startsWith('screen_market') ? candlesRef.current : 99);
+      paint(mesh.name, 99);
     };
 
     const render = (t, k) => {
@@ -100,9 +99,13 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
       sun.target?.position.set(0, 0, eye.target[2]);
 
       if (agent) {
-        agent.position.y = 1.9 + Math.sin(t * 1.8) * 0.18;
-        agent.rotation.y = -0.3 + pointer.x * 1.4 + Math.sin(t * 0.6) * 0.3;
+        // the guide flies ahead to whichever room you are walking into
+        const travel = room % 1;
+        agent.position.set(3.6 - Math.sin(travel * Math.PI) * 3, 1.9 + Math.sin(t * 1.8) * 0.18 + Math.sin(travel * Math.PI) * 2, -room * SPACING + 0.6);
+        agent.rotation.y = -0.3 + pointer.x * 1.4 + Math.sin(t * 0.6) * 0.3 + travel * Math.PI * 2;
       }
+      nodes.forEach((node, i) => node.scale.setScalar(1 + Math.max(0, Math.sin(t * 3 - i * 0.55)) * 0.7));
+      if (ring) ring.rotation.y = t * 0.6;
       leds.forEach((led, i) => {
         led.visible = Math.sin(t * 5 + i * 2.3) > -0.55;
       });
@@ -159,11 +162,6 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
       still();
     };
     themeRef.current = applyTheme;
-    marketRef.current = () => {
-      paint('screen_market', candlesRef.current);
-      paint('screen_market2', candlesRef.current.slice(-20));
-      still();
-    };
 
     new GLTFLoader().load(
       '/models/office.glb',
@@ -173,13 +171,14 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
         model.traverse((o) => {
           if (o.name === 'agent') agent = o;
           if (o.name === 'floor') floor = o;
+          if (o.name === 'ring') ring = o;
+          if (o.name.startsWith('node_')) nodes.push(o);
           if (!o.isMesh) return;
           o.castShadow = o.name !== 'floor';
           o.receiveShadow = true;
           if (o.name.startsWith('led_')) leds.push(o);
           if (o.name === 'screen_code') addScreen(o, drawCode);
           if (o.name.startsWith('screen_side')) addScreen(o, drawBars);
-          if (o.name.startsWith('screen_market')) addScreen(o, drawMarket);
           const project = o.name.match(/^screen_p(\d)$/);
           if (project && projects[project[1]]) {
             const p = projects[project[1]];
@@ -194,7 +193,6 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
         scene.add(model);
         eye = null; // walk in once the office is there
         applyTheme(dark);
-        marketRef.current();
       },
       undefined,
       () => {} // the page works without the office
@@ -216,7 +214,6 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
     return () => {
       gone = true;
       themeRef.current = null;
-      marketRef.current = null;
       cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener('pointermove', onPointer);
@@ -237,10 +234,6 @@ const OfficeScene = ({ darkMode, candles = [] }) => {
   useEffect(() => {
     themeRef.current?.(darkMode);
   }, [darkMode]);
-
-  useEffect(() => {
-    marketRef.current?.();
-  }, [candles]);
 
   return <div ref={mountRef} aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none transition-opacity duration-500" />;
 };

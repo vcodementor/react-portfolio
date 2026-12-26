@@ -12,12 +12,6 @@ module.exports = {
       fontFamily: {
         sans: ['"Google Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
-      keyframes: {
-        ticker: { to: { transform: 'translateX(-50%)' } },
-      },
-      animation: {
-        ticker: 'ticker 30s linear infinite',
-      },
       colors: {
         gblue: { DEFAULT: '#4285F4', strong: '#1A73E8', soft: '#8AB4F8' },
         gred: '#EA4335',

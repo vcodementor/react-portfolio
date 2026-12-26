@@ -29,10 +29,48 @@ section[id] {
     opacity: 1;
     transform: none;
   }
+  .pop > li {
+    opacity: 0;
+  }
+  .reveal-in .pop > li {
+    animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) forwards;
+  }
+  .pop > li:nth-child(2n) { animation-delay: 0.12s !important; }
+  .pop > li:nth-child(3n) { animation-delay: 0.24s !important; }
+  .pop > li:nth-child(5n) { animation-delay: 0.36s !important; }
+  .typing {
+    display: inline-block;
+    white-space: nowrap;
+    border-right: 3px solid currentColor;
+    animation: typing 0.9s steps(26) both, caret 0.7s step-end infinite;
+  }
+  .flow-line {
+    animation: flow 1s linear infinite;
+  }
   .rise {
     animation: rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
   }
 }
+
+/* Google colour bar that fills as you walk through the office */
+@supports (animation-timeline: scroll()) {
+  .progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 4px;
+    transform-origin: left;
+    background: linear-gradient(90deg, #4285f4 25%, #ea4335 0 50%, #fbbc04 0 75%, #34a853 0);
+    animation: progress linear;
+    animation-timeline: scroll();
+  }
+}
+
+@keyframes progress { from { transform: scaleX(0); } }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes typing { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
+@keyframes caret { 50% { border-color: transparent; } }
+@keyframes flow { to { stroke-dashoffset: -28; } }
 
 @keyframes rise {
   from {

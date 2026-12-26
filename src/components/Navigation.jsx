@@ -2,9 +2,9 @@ import { Menu, X, Sun, Moon } from 'lucide-react';
 import { tone } from './ui';
 
 const links = [
+  ['ai', 'AI lab'],
   ['stack', 'My stack'],
   ['projects', 'Projects'],
-  ['market', 'Live demo'],
   ['blogs', 'Blogs'],
   ['contact', 'Contact'],
 ];

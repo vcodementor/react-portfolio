@@ -1,6 +1,4 @@
 // What the office monitors show, painted on 2D canvases.
-import { fitCandles } from '../market/coinbase';
-
 const colors = ['#8AB4F8', '#81C995', '#FDD663', '#F28B82'];
 const code = [
   [0, 'const agent = createAgent({'],
@@ -38,25 +36,6 @@ export function drawBars(ctx, t) {
     ctx.fillStyle = colors[i % 4];
     ctx.fillRect(30, 30 + i * 36, 80 + Math.abs(Math.sin(t * 0.7 + i)) * 340, 14);
   }
-}
-
-export function drawMarket(ctx, candles) {
-  clear(ctx, '#17181b');
-  const { width, height } = ctx.canvas;
-  const data = fitCandles(candles, height * 0.75);
-  if (!data.length) {
-    ctx.fillStyle = '#9AA0A6';
-    ctx.font = '28px system-ui';
-    ctx.fillText('Waiting for market data', 40, height / 2);
-    return;
-  }
-  const step = width / data.length;
-  data.forEach((c, i) => {
-    ctx.fillStyle = c.close >= c.open ? '#34A853' : '#EA4335';
-    const x = i * step + step / 2;
-    ctx.fillRect(x - 1, height / 2 - c.high, 2, c.high - c.low);
-    ctx.fillRect(x - step * 0.3, height / 2 - Math.max(c.open, c.close), step * 0.6, Math.max(Math.abs(c.close - c.open), 2));
-  });
 }
 
 export function drawTitle(ctx, title, sub, color) {
