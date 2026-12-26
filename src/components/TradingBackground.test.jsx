@@ -36,11 +36,11 @@ jest.mock('three', () => {
   };
 });
 
-let mockLoad;
+const mockLoads = [];
 jest.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({
   GLTFLoader: class {
     load(url, onLoad, onProgress, onError) {
-      mockLoad = url;
+      mockLoads.push(url);
       onError(new Error('404'));
     }
   },
@@ -76,5 +76,5 @@ test('no animation loop with reduced motion', () => {
 
 test('page renders when model load fails', () => {
   expect(() => render(<TradingBackground darkMode />)).not.toThrow();
-  expect(mockLoad).toBe('/models/trading-prop.glb');
+  expect(mockLoads).toEqual(expect.arrayContaining(['/models/trading-prop.glb', '/models/bear.glb', '/models/coin.glb']));
 });

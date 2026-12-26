@@ -1,4 +1,4 @@
-# Low-poly bull beside three rising candles. Run: blender -b -P assets-src/trading_prop.py
+# Low-poly bull (with candles), bear and coin. Run: blender -b -P assets-src/trading_prop.py
 import bpy, math, os
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -12,7 +12,7 @@ def mat(name, hex_):
     b.inputs['Roughness'].default_value = 0.6
     return m
 
-blue, green, yellow = mat('blue', '4285F4'), mat('green', '34A853'), mat('yellow', 'FBBC04')
+blue, green, yellow, red = mat('blue', '4285F4'), mat('green', '34A853'), mat('yellow', 'FBBC04'), mat('red', 'EA4335')
 
 # Blender is Z-up; the bull faces +X.
 def box(loc, size, m, rot=(0, 0, 0)):
@@ -42,5 +42,33 @@ for i, height in enumerate((0.8, 1.4, 2.1)):
     box((x, 1.3, height / 2), (0.4, 0.4, height), green)
     box((x, 1.3, height / 2), (0.07, 0.07, height + 0.6), green)
 
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'models', 'trading-prop.glb')
-bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True)
+def export(name):
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'models', name + '.glb')
+    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True)
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete()
+
+export('trading-prop')
+
+# bear: bulky red body, round ears, three falling candles
+box((0, 0, 1.0), (1.7, 1.0, 1.0), red)
+box((0.55, 0, 1.45), (0.9, 1.05, 0.9), red)
+box((1.25, 0, 1.6), (0.65, 0.7, 0.65), red)
+box((1.65, 0, 1.48), (0.3, 0.35, 0.3), yellow)
+for x in (-0.6, 0.6):
+    for y in (-0.34, 0.34):
+        box((x, y, 0.3), (0.34, 0.34, 0.65), red)
+for y in (-0.27, 0.27):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.17, location=(1.15, y, 2.02))
+    bpy.context.object.data.materials.append(red)
+for i, height in enumerate((2.1, 1.4, 0.8)):
+    x = -1.0 + i * 0.9
+    box((x, 1.3, height / 2), (0.4, 0.4, height), red)
+    box((x, 1.3, height / 2), (0.07, 0.07, height + 0.6), red)
+export('bear')
+
+# coin standing upright, facing the camera
+for radius, depth, m in ((0.55, 0.12, yellow), (0.36, 0.17, blue)):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=radius, depth=depth, rotation=(math.pi / 2, 0, 0))
+    bpy.context.object.data.materials.append(m)
+export('coin')

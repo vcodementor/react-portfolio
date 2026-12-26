@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import axios from 'axios';
+import { formatPost } from '../blog/format';
 
 const BlogsSection = ({ darkMode }) => {
   const [blogs, setBlogs] = useState([]);
@@ -13,15 +14,7 @@ const BlogsSection = ({ darkMode }) => {
         );
         const items = response.data.items;
 
-        const formattedBlogs = items.map((item) => ({
-          title: item.title,
-          excerpt: item.description.replace(/<[^>]+>/g, '').slice(0, 150) + '...',
-          date: new Date(item.pubDate).toLocaleDateString(),
-          readTime: `${Math.ceil(item.content.length / 1000)} min read`,
-          category: item.categories[0] || 'General',
-          link: item.link,
-          image: 'https://placehold.co/600x400'
-        }));
+        const formattedBlogs = items.map(formatPost);
 
         setBlogs(formattedBlogs);
       } catch (error) {
@@ -67,11 +60,16 @@ const BlogsSection = ({ darkMode }) => {
               } backdrop-blur-sm cursor-pointer block`}
             >
               <div className="relative flex items-center justify-between mb-4">
-                <img
-                      src={blog.image}
-                      alt={blog.title}
-                      className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
-                />
+                {blog.image ? (
+                  <img
+                    src={blog.image}
+                    alt=""
+                    loading="lazy"
+                    className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="h-14 w-full" />
+                )}
                 <div
                   className={`inline-block px-3 py-1 absolute top-4 left-6 rounded-full text-sm font-medium ${
                     darkMode ? 'bg-ink text-gblue-soft' : 'bg-gblue/10 text-gblue-strong'
@@ -120,7 +118,7 @@ const BlogsSection = ({ darkMode }) => {
                     <span>{blog.author}</span>
                   </div>
                   <div className="flex items-center">
-                    <span>{new Date(blog.date).toLocaleDateString()}</span>
+                    <span>{blog.date}</span>
                   </div>
                 </div>
                 <span className="text-xs font-medium text-ggreen">

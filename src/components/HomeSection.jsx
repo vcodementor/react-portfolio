@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Mail, Linkedin, Twitter, Instagram, Facebook } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
+import MarketPanel from './MarketPanel';
 import SkillsSection from './SkillsSection';
 import ReviewsSection from './ReviewsSection';
 
-const HomeSection = ({ darkMode, dispatch }) => {
+const HomeSection = ({ darkMode, dispatch, market, symbol, onSymbol }) => {
   const skills = ['AI Agents & LLM Apps', 'AI & Machine Learning', 'Full Stack Development', 'Web Development', 'Mobile Application Development', 'E-commerce Solutions', 'SEO', 'Social Media Marketing'];
   const [currentSkill, setCurrentSkill] = useState(0);
 
@@ -17,7 +18,7 @@ const HomeSection = ({ darkMode, dispatch }) => {
 
   return (
     <section className="min-h-screen flex items-center justify-center px-4 pt-28">
-      <div className="max-w-6xl mx-auto text-center">
+      <div className="max-w-6xl w-full min-w-0 mx-auto text-center">
         <div className={`inline-block px-4 py-2 rounded-full mb-6 ${
           darkMode ? 'bg-ggreen/20 text-ggreen border border-ggreen/40' : 'bg-ggreen/10 text-[#188038] border border-ggreen/40'
         }`}>
@@ -72,6 +73,7 @@ const HomeSection = ({ darkMode, dispatch }) => {
             onClick={() => dispatch({ type: 'SET_ACTIVE_SECTION', payload: 'contact' })}
           />
         </div>
+        {market && <MarketPanel darkMode={darkMode} symbol={symbol} onSelect={onSymbol} {...market} />}
         <div className="flex justify-center space-x-6 mt-12">
           {[
             { icon: Mail, link: "mailto:vcodementor@gmail.com" },
