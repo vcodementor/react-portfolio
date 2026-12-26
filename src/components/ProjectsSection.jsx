@@ -54,7 +54,7 @@ const ProjectsSection = ({ darkMode }) => {
   ];
 
   return (
-    <section className="min-h-screen py-20 px-4">
+    <section className="min-h-screen pt-28 pb-20 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className={`text-4xl md:text-5xl font-bold mb-6 ${

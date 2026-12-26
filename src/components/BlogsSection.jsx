@@ -33,7 +33,7 @@ const BlogsSection = ({ darkMode }) => {
   }, []);
 
   return (
-    <section className="min-h-screen py-20 px-4">
+    <section className="min-h-screen pt-28 pb-20 px-4">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-16">
           <h2

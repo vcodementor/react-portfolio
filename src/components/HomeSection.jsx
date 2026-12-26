@@ -16,7 +16,7 @@ const HomeSection = ({ darkMode, dispatch }) => {
   }, [skills.length]);
 
   return (
-    <section className="min-h-screen flex items-center justify-center px-4 pt-16">
+    <section className="min-h-screen flex items-center justify-center px-4 pt-28">
       <div className="max-w-6xl mx-auto text-center">
         <div className={`inline-block px-4 py-2 rounded-full mb-6 ${
           darkMode ? 'bg-ggreen/20 text-ggreen border border-ggreen/40' : 'bg-ggreen/10 text-[#188038] border border-ggreen/40'

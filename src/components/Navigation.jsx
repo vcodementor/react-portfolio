@@ -1,3 +1,4 @@
+import Ticker from './Ticker';
 import { Menu, X, Sun, Moon, Home, Briefcase, BookOpen, Mail} from 'lucide-react';
 
 const Navigation = ({ state, dispatch }) => {
@@ -91,6 +92,7 @@ const Navigation = ({ state, dispatch }) => {
           </div>
         )}
       </div>
+      <Ticker darkMode={state.darkMode} />
     </nav>
   );
 };

@@ -2,7 +2,7 @@ import {Mail, Linkedin, Instagram, Facebook, Twitter} from 'lucide-react';
 
 const ContactSection = ({ darkMode }) => {
   return (
-    <section className="min-h-screen py-20 px-4">
+    <section className="min-h-screen pt-28 pb-20 px-4">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
           <h2 className={`text-4xl md:text-5xl font-bold mb-6 ${
