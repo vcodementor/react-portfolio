@@ -6,7 +6,7 @@ import ContactSection from "./ContactSection";
 import HomeSection from "./HomeSection";
 import ProjectsSection from "./ProjectsSection";
 import Navigation from "./Navigation";
-import ThreeBackground from "./ThreeBackground";
+import TradingBackground from "./TradingBackground";
 import Footer from "./Footer";
 
 const Portfolio = () => {
@@ -34,7 +34,7 @@ const Portfolio = () => {
         ? 'bg-ink text-ink-text'
         : 'bg-paper text-ink'
     }`}>
-      <ThreeBackground darkMode={state.darkMode} />
+      <TradingBackground darkMode={state.darkMode} />
       <Navigation state={state} dispatch={dispatch} />
       <main className="relative z-10">
         {renderSection()}
