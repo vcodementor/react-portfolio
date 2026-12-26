@@ -1,51 +1,45 @@
+import { useState } from "react";
 import { Theme } from "@astryxdesign/core/theme";
 import { googleTheme } from "../theme/google";
-import { useState } from "react";
-import useMarket from "../market/useMarket";
 import useGlobalState from "../redux/useGlobalState";
+import useMarket from "../market/useMarket";
+import OfficeScene from "../office/OfficeScene";
+import RoomMap from "./RoomMap";
+import Navigation from "./Navigation";
+import HomeSection from "./HomeSection";
+import StackSection from "./StackSection";
+import ProjectsSection from "./ProjectsSection";
+import MarketSection from "./MarketSection";
+import ReviewsSection from "./ReviewsSection";
 import BlogsSection from "./BlogsSection";
 import ContactSection from "./ContactSection";
-import HomeSection from "./HomeSection";
-import ProjectsSection from "./ProjectsSection";
-import Navigation from "./Navigation";
-import TradingBackground from "./TradingBackground";
 import Footer from "./Footer";
 
 const Portfolio = () => {
   const [state, dispatch] = useGlobalState();
   const [symbol, setSymbol] = useState("BTC-USD");
   const market = useMarket(symbol);
-  const bullish = (market.quotes[symbol]?.change ?? 0) >= 0;
-
-  const renderSection = () => {
-    switch (state.activeSection) {
-      case 'home':
-        return <HomeSection darkMode={state.darkMode} dispatch={dispatch} market={market} symbol={symbol} onSymbol={setSymbol} />;
-      case 'projects':
-        return <ProjectsSection darkMode={state.darkMode} />;
-      case 'blogs':
-        return <BlogsSection darkMode={state.darkMode} />;
-      case 'contact':
-        return <ContactSection darkMode={state.darkMode} />;
-      default:
-        return <HomeSection darkMode={state.darkMode} />;
-    }
-  };
+  const dark = state.darkMode;
 
   return (
-    <Theme theme={googleTheme} mode={state.darkMode ? 'dark' : 'light'}>
-    <div className={`relative isolate font-sans min-h-screen transition-all duration-500 ${
-      state.darkMode 
-        ? 'bg-ink text-ink-text'
-        : 'bg-paper text-ink'
-    }`}>
-      <TradingBackground darkMode={state.darkMode} candles={market.candles} bullish={bullish} />
-      <Navigation state={state} dispatch={dispatch} quotes={market.quotes} />
-      <main className="relative z-10">
-        {renderSection()}
-      </main>
-      <Footer state={state} />
-    </div>
+    <Theme theme={googleTheme} mode={dark ? 'dark' : 'light'}>
+      <div className={`relative isolate font-sans min-h-screen overflow-x-clip transition-colors duration-500 ${
+        dark ? 'bg-ink text-ink-text' : 'bg-paper-surface text-ink'
+      }`}>
+        <OfficeScene darkMode={dark} candles={market.candles} />
+        <Navigation state={state} dispatch={dispatch} />
+        <main className="mx-auto max-w-7xl px-5 sm:px-8 [&>section]:min-h-screen lg:[&>section]:max-w-xl lg:[&>section]:mx-0">
+          <HomeSection darkMode={dark} />
+          <StackSection darkMode={dark} />
+          <ProjectsSection darkMode={dark} />
+          <MarketSection darkMode={dark} market={market} symbol={symbol} onSymbol={setSymbol} />
+          <ReviewsSection darkMode={dark} />
+          <BlogsSection darkMode={dark} />
+          <ContactSection darkMode={dark} />
+        </main>
+        <Footer darkMode={dark} />
+        <RoomMap darkMode={dark} />
+      </div>
     </Theme>
   );
 };

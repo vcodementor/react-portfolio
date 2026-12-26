@@ -10,9 +10,9 @@ export function formatPost(item) {
     title: text(item.title),
     excerpt: text(item.description).slice(0, 150) + '...',
     date: y ? new Date(y, m - 1, d).toLocaleDateString() : '',
-    readTime: `${Math.ceil(item.content.length / 1000)} min read`,
-    category: item.categories[0] || 'General',
-    link: item.link,
+    readTime: `${Math.ceil((item.content || '').length / 1000)} min read`,
+    category: (item.categories || [])[0] || 'General',
+    link: /^https:\/\//.test(item.link) ? item.link : '#',
     image: image || null,
   };
 }

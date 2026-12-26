@@ -1,26 +1,12 @@
-import  { useState } from 'react';
+import { useState } from 'react';
 
 const useGlobalState = () => {
-  const [state, setState] = useState({
-    darkMode: true,
-    activeSection: 'home',
-    isMenuOpen: false
-  });
+  const [state, setState] = useState({ darkMode: false, isMenuOpen: false });
 
-  const dispatch = (action) => {
-    switch (action.type) {
-      case 'TOGGLE_THEME':
-        setState(prev => ({ ...prev, darkMode: !prev.darkMode }));
-        break;
-      case 'SET_ACTIVE_SECTION':
-        setState(prev => ({ ...prev, activeSection: action.payload }));
-        break;
-      case 'TOGGLE_MENU':
-        setState(prev => ({ ...prev, isMenuOpen: !prev.isMenuOpen }));
-        break;
-      default:
-        break;
-    }
+  const dispatch = ({ type }) => {
+    if (type === 'TOGGLE_THEME') setState((prev) => ({ ...prev, darkMode: !prev.darkMode }));
+    if (type === 'TOGGLE_MENU') setState((prev) => ({ ...prev, isMenuOpen: !prev.isMenuOpen }));
+    if (type === 'CLOSE_MENU') setState((prev) => ({ ...prev, isMenuOpen: false }));
   };
 
   return [state, dispatch];

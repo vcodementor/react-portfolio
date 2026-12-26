@@ -13,3 +13,9 @@ test('cleans titles, dates and images', () => {
   expect(formatPost({ title: 't', content: '', description: '', categories: [] }))
     .toMatchObject({ image: null, date: '' });
 });
+
+test('rejects unsafe links and survives missing fields', () => {
+  const post = formatPost({ title: 't', link: 'javascript:alert(1)' });
+  expect(post.link).toBe('#');
+  expect(post.category).toBe('General');
+});

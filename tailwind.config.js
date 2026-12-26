@@ -10,7 +10,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Google Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
       keyframes: {
         ticker: { to: { transform: 'translateX(-50%)' } },

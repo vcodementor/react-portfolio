@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import Ticker from './Ticker';
 
 test('shows skills twice for a seamless loop, one copy hidden from readers', () => {
@@ -15,4 +15,11 @@ test('shows real quotes when there are any', () => {
   render(<Ticker darkMode quotes={{ 'BTC-USD': { price: 49098.46, change: -1.6 } }} />);
   expect(screen.getAllByText('$49,098.46')).toHaveLength(2);
   expect(screen.getAllByText('▼ 1.60%')).toHaveLength(2);
+});
+
+test('can be paused without a mouse', () => {
+  render(<Ticker />);
+  const button = screen.getByRole('button', { name: 'Pause ticker' });
+  fireEvent.click(button);
+  expect(button).toHaveAttribute('aria-pressed', 'true');
 });

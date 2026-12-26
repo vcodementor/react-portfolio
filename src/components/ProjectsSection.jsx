@@ -1,135 +1,52 @@
+import { ArrowUpRight } from 'lucide-react';
+import { projects } from '../data/projects';
 import { tiltHandlers } from '../three/tilt';
-import { Card } from "@astryxdesign/core/Card";
-import { ExternalLink } from "lucide-react";
+import Reveal from '../hooks/Reveal';
+import { tone } from './ui';
 
 const ProjectsSection = ({ darkMode }) => {
-  const projects = [
-    {
-      title: "E-commerce Platform",
-      category: "Full-Stack",
-      tech: ["PHP", "React", "My Sql", "Stripe"],
-      description: "Modern e-commerce solution with AI recommendations",
-      image: "🛒",
-      link: "https://www.auroramarine.ca"
-    },
-    {
-      title: "Hotel booking",
-      category: "Full-Stack",
-      tech: ["PHP", "Wordpress", "MYSQL", "AWS"],
-      description: "Patient management system with telemedicine features",
-      image: "🏥",
-      link: "https://hotelamavi.com/"
-    },
-    {
-      title: "Real Estate Platform",
-      category: "Full-Stack",
-      tech: ["React", "Nodejs", "MySQL", "Google Maps"],
-      description: "Property listing platform with virtual tours",
-      image: "🏠",
-      link: "https://www.charthome.ca/"
-    },
-    {
-      title: "Tour guide",
-      category: "Full-Stack",
-      tech: ["Angular", "PHP", "Redis", "Aws"],
-      description: "Complete travel booking solution with AI itinerary",
-      image: "✈️",
-      link: "https://www.shakaguide.com/"
-    },
-    {
-      title: "tour Book",
-      category: "Full-Stack",
-      tech: ["Vue.js", "PHP", "Docker", "Azure"],
-      description: "Multi-platform tour booking management tool",
-      image: "📱",
-      link: "https://citysightseeingtoronto.com/"
-    },
-    {
-      title: "AI Content Generator",
-      category: "AI/ML",
-      tech: ["Python", "TensorFlow", "Django", "React"],
-      description: "Content generation platform using advanced AI",
-      image: "🤖",
-      link: "https://vosyn.ai/"
-    }
-  ];
-
+  const t = tone(darkMode);
   return (
-    <section className="min-h-screen pt-28 pb-20 px-4">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <h2 className={`text-4xl md:text-5xl font-bold mb-6 ${
-            darkMode ? 'text-white' : 'text-ink'
-          }`}>
-            My <span className={`${
-              darkMode ? 'text-gblue-soft' : 'text-gblue-strong'
-            }`}>Works</span>
-          </h2>
-          <p className={`text-xl max-w-3xl mx-auto ${
-            darkMode ? 'text-ink-muted' : 'text-paper-muted'
-          }`}>
-            Innovative solutions across various industries
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {projects.map((project, index) => (
-            <a href={project.link} target="_blank" title={project.title} rel="noopener noreferrer">
-            <Card
+    <section id="projects" className="py-24">
+      <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Things I have shipped</h2>
+      <p className={`mt-3 text-lg ${t.muted}`}>Each one opens the live site.</p>
+      <div className="mt-12 grid gap-6">
+        {projects.map((project, i) => (
+          <Reveal key={project.title} delay={(i % 3) * 90}>
+            <a
+              href={project.link}
+              target="_blank"
+              rel="noopener noreferrer"
               {...tiltHandlers}
-              key={index}
-              className={`group relative rounded-2xl p-6 transition-all duration-300 ${
-                darkMode
-                  ? 'bg-ink-surface/50 border border-ink-muted/30 hover:border-gblue-soft/50 hover:shadow-2xl hover:shadow-gblue-soft/10'
-                  : 'bg-white/50 border border-paper-muted/20 hover:border-gblue-strong/50 hover:shadow-2xl hover:shadow-gblue-strong/10'
-              } backdrop-blur-sm`}
+              className={`${t.panel} group block h-full overflow-hidden transition-transform duration-200`}
             >
-              <div className="text-4xl mb-4">{project.image}</div>
-              <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium mb-3 ${
-                darkMode ? 'bg-gblue-soft/20 text-gblue-soft' : 'bg-gblue/10 text-gblue-strong'
-              }`}>
-                {project.category}
-              </div>
-              <h3 className={`text-xl font-bold mb-2 ${
-                darkMode ? 'text-white' : 'text-ink'
-              }`}>
-                {project.title}
-              </h3>
-              <p className={`mb-4 ${
-                darkMode ? 'text-ink-muted' : 'text-paper-muted'
-              }`}>
-                {project.description}
-              </p>
-              <div className="flex flex-wrap gap-2 mb-4">
-                {project.tech.map((tech, techIndex) => (
+              <div className="relative h-28 overflow-hidden" style={{ backgroundColor: project.color }}>
+                {[0, 1, 2].map((n) => (
                   <span
-                    key={techIndex}
-                    className={`px-2 py-1 rounded text-xs ${
-                      darkMode
-                        ? 'bg-ink-muted/20 text-ink-text'
-                        : 'bg-paper-surface text-paper-muted'
-                    }`}
-                  >
-                    {tech}
-                  </span>
+                    key={n}
+                    aria-hidden="true"
+                    className="absolute rounded-2xl bg-white/25 transition-transform duration-500 group-hover:-translate-y-3 group-hover:rotate-12 motion-reduce:transform-none"
+                    style={{ width: 90 - n * 18, height: 90 - n * 18, right: 24 + n * 74, top: 26 + n * 12, transform: `rotate(${20 + n * 18}deg)` }}
+                  />
                 ))}
               </div>
-              <button className={`flex items-center space-x-2 font-medium transition-all duration-300 ${
-                darkMode
-                  ? 'text-gblue-soft hover:text-gblue-soft'
-                  : 'text-gblue-strong hover:text-gblue-strong'
-              }`}>
-                <span>View Project</span>
-                <ExternalLink size={16}  />
-              </button>
-            </Card>
+              <div className="p-7">
+                <p className={`text-sm font-bold ${t.accent}`}>{project.category}</p>
+                <h3 className="mt-1 flex items-center justify-between gap-3 text-2xl font-bold">
+                  {project.title}
+                  <ArrowUpRight aria-hidden="true" className="shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
+                </h3>
+                <p className={`mt-2 ${t.muted}`}>{project.description}</p>
+                <ul className="mt-5 flex flex-wrap gap-2">
+                  {project.tech.map((tech) => <li key={tech} className={t.chip}>{tech}</li>)}
+                </ul>
+              </div>
             </a>
-          ))}
-
-        </div>
-    
+          </Reveal>
+        ))}
       </div>
     </section>
   );
 };
+
 export default ProjectsSection;

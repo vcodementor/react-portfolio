@@ -7,6 +7,36 @@
 @tailwind components;
 @tailwind utilities;
 
-.cusotm-swipe{
-  height: auto !important;
+/* so buttons and headings use the site font, not the component library's */
+body, button, h1, h2, h3, h4 {
+  font-family: 'Google Sans', Inter, system-ui, sans-serif;
+}
+
+section[id] {
+  scroll-margin-top: 4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .reveal {
+    opacity: 0;
+    transform: perspective(900px) translateY(48px) rotateX(10deg);
+    transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  .reveal-in {
+    opacity: 1;
+    transform: none;
+  }
+  .rise {
+    animation: rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
 }

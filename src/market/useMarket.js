@@ -10,17 +10,37 @@ const useMarket = (symbol) => {
     let gone = false;
     let socket;
     let retry;
-    const seen = {};
+    // ticks are collected here and painted twice a second, so none are lost
+    let live = [];
+    let latest = {};
+    let dirty = false;
+    let painted = false;
+    const paint = () => {
+      if (!dirty) return;
+      dirty = false;
+      setStatus('live');
+      setQuotes(latest);
+      setCandles(live);
+    };
+    const timer = setInterval(paint, 500);
     setCandles([]);
 
     Promise.resolve()
       .then(() => window.fetch(candlesUrl(symbol)))
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
-      .then((rows) => !gone && setCandles(toCandles(rows).slice(-40)))
+      .then((rows) => {
+        if (gone) return;
+        live = toCandles(rows).slice(-40);
+        setCandles(live);
+      })
       .catch(() => !gone && setStatus('offline'));
 
     const connect = () => {
-      if (gone || !window.WebSocket) return;
+      if (gone) return;
+      if (!window.WebSocket) {
+        setStatus('offline');
+        return;
+      }
       socket = new window.WebSocket(FEED_URL);
       socket.onopen = () =>
         socket.send(JSON.stringify({ type: 'subscribe', product_ids: PRODUCTS, channels: ['ticker'] }));
@@ -33,13 +53,13 @@ const useMarket = (symbol) => {
         }
         const price = Number(msg.price);
         if (msg.type !== 'ticker' || !PRODUCTS.includes(msg.product_id) || !(price > 0)) return;
-        // at most two repaints a second per product
-        const now = Date.now();
-        if (now - (seen[msg.product_id] || 0) < 500) return;
-        seen[msg.product_id] = now;
-        setStatus('live');
-        setQuotes((q) => ({ ...q, [msg.product_id]: { price, change: percentChange(Number(msg.open_24h), price) } }));
-        if (msg.product_id === symbol) setCandles((c) => applyTick(c, price, Date.parse(msg.time)));
+        latest = { ...latest, [msg.product_id]: { price, change: percentChange(Number(msg.open_24h), price) } };
+        if (msg.product_id === symbol) live = applyTick(live, price, Date.parse(msg.time));
+        dirty = true;
+        if (!painted) {
+          painted = true;
+          paint();
+        }
       };
       socket.onclose = () => {
         setStatus('offline');
@@ -51,6 +71,7 @@ const useMarket = (symbol) => {
     return () => {
       gone = true;
       clearTimeout(retry);
+      clearInterval(timer);
       if (socket) {
         socket.onclose = null;
         socket.close();

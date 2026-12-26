@@ -31,3 +31,19 @@ test('goes live, applies ticks, and closes the socket on unmount', async () => {
   unmount();
   expect(socket.closed).toBe(true);
 });
+
+test('keeps a tick that arrives right after another one', async () => {
+  window.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve([[60, 8, 11, 9, 10, 1]]) });
+  const { result } = renderHook(() => useMarket('BTC-USD'));
+  await waitFor(() => expect(result.current.candles).toHaveLength(1));
+  const tick = (price) => socket.onmessage({ data: JSON.stringify({ type: 'ticker', product_id: 'BTC-USD', price, open_24h: '10', time: '1970-01-01T00:01:30Z' }) });
+  act(() => { tick('12'); tick('13'); });
+  await waitFor(() => expect(result.current.candles[0].close).toBe(13));
+});
+
+test('is offline without WebSocket support', async () => {
+  window.WebSocket = undefined;
+  window.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
+  const { result } = renderHook(() => useMarket('BTC-USD'));
+  await waitFor(() => expect(result.current.status).toBe('offline'));
+});
