@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import Portfolio from './Portfolio';
 import { projects } from '../data/projects';
 import { rooms } from '../office/path';
@@ -21,8 +21,11 @@ test('one page, one section per office room, linked from the nav', async () => {
   expect(container.textContent).not.toMatch(/invoice|40%/i);
   expect(container.textContent).not.toMatch(/Live demo|Coinbase|BTC/);
   expect(screen.getByRole('heading', { name: 'Retrieval (RAG)' })).toBeInTheDocument();
-  for (const { title, link } of projects) {
-    expect(screen.getByRole('link', { name: new RegExp(title) })).toHaveAttribute('href', link);
+  for (const { title } of projects) {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(title) }));
+    expect(container.querySelector('dialog h2')).toHaveTextContent(title);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(container.querySelector('dialog')).toBeNull();
   }
   expect(await screen.findByText(/Posts are unavailable/)).toBeInTheDocument();
 });

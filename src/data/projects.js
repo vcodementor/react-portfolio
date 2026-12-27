@@ -19,7 +19,7 @@ export const projects = [
       title: "Hotel booking",
       category: "Full-Stack",
       tech: ["PHP", "Wordpress", "MYSQL", "AWS"],
-      description: "Patient management system with telemedicine features",
+      description: "Hotel booking website with rooms and reservations",
       link: "https://hotelamavi.com/",
       color: '#34A853'
     },

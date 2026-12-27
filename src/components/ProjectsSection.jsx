@@ -1,4 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
+import ProjectDialog from './ProjectDialog';
 import { projects } from '../data/projects';
 import { tiltHandlers } from '../three/tilt';
 import Reveal from '../hooks/Reveal';
@@ -6,19 +8,19 @@ import { tone } from './ui';
 
 const ProjectsSection = ({ darkMode }) => {
   const t = tone(darkMode, 'yellow');
+  const [open, setOpen] = useState(null);
   return (
     <section id="projects" className="py-24">
       <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Things I have shipped</h2>
-      <p className={`mt-3 text-lg ${t.muted}`}>Each one opens the live site.</p>
+      <p className={`mt-3 text-lg ${t.muted}`}>Click a project to read its story.</p>
       <div className="mt-12 grid gap-6">
         {projects.map((project, i) => (
           <Reveal key={project.title} delay={(i % 3) * 90}>
-            <a
-              href={project.link}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setOpen(project)}
               {...tiltHandlers}
-              className={`${t.panel} group block h-full overflow-hidden transition-transform duration-200`}
+              className={`${t.panel} group block h-full w-full overflow-hidden text-left transition-transform duration-200`}
             >
               <div className="relative h-28 overflow-hidden" style={{ backgroundColor: project.color }}>
                 {[0, 1, 2].map((n) => (
@@ -41,10 +43,11 @@ const ProjectsSection = ({ darkMode }) => {
                   {project.tech.map((tech) => <li key={tech} className={t.chip}>{tech}</li>)}
                 </ul>
               </div>
-            </a>
+            </button>
           </Reveal>
         ))}
       </div>
+      {open && <ProjectDialog project={open} darkMode={darkMode} onClose={() => setOpen(null)} />}
     </section>
   );
 };
