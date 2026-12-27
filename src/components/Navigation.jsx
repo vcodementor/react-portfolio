@@ -6,7 +6,7 @@ const links = [
   ['team', 'Team', Users],
   ['contact', 'Contact', Mail],
   ['projects', 'Project Lab', FolderKanban],
-  ['ai', 'AI Lab', BrainCircuit],
+  ['ai', 'AI Skills', BrainCircuit],
 ];
 
 // Five places to go: a top bar on a computer, thumb-sized tabs at the bottom of a phone.

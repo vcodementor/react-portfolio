@@ -8,6 +8,7 @@ import Navigation from "./Navigation";
 import SidePanel from "./SidePanel";
 import Footer from "./Footer";
 import Room from "./Room";
+import Loader from "./Loader";
 
 const Portfolio = () => {
   const [state, dispatch] = useGlobalState();
@@ -15,6 +16,8 @@ const Portfolio = () => {
   // the classic page shows until the 3D office has loaded, and stays if it cannot
   const [immersive, setImmersive] = useState(false);
   const [here, setHere] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
   const [panel, setPanel] = useState(true);
   const [pick, setPick] = useState(null); // one project, agent, AI system or tab
   const roomAtLoad = useRef(0);
@@ -34,7 +37,14 @@ const Portfolio = () => {
   }, [immersive]);
   useEffect(() => setPick(null), [here]);
 
+  // never hold the page back: a slow connection gets the plain page after a while
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 12000);
+    return () => clearTimeout(timer);
+  }, []);
+
   const enterOffice = () => {
+    setLoading(false);
     roomAtLoad.current = window.scrollY > 0 ? currentRoom() : 0;
     setImmersive(true);
   };
@@ -53,7 +63,8 @@ const Portfolio = () => {
       <div className={`relative isolate font-sans min-h-screen overflow-x-clip transition-colors duration-500 ${
         dark ? 'bg-ink text-ink-text' : 'bg-paper text-ink'
       }`}>
-        <OfficeScene darkMode={dark} panelOpen={immersive && panel} onReady={enterOffice} onPick={openDetails} />
+        <OfficeScene darkMode={dark} panelOpen={immersive && panel} onReady={enterOffice} onPick={openDetails} onProgress={setProgress} onFail={() => setLoading(false)} />
+        {loading && <Loader progress={progress} onSkip={() => setLoading(false)} />}
         <Navigation state={state} dispatch={dispatch} here={id} />
         {immersive ? (
           <>

@@ -1,5 +1,5 @@
 # Virtual developer office, one room per page section. Run: blender -b -P assets-src/office.py
-import bpy, math, os, random
+import bpy, bmesh, math, os, random
 
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -210,64 +210,19 @@ def prop(name, loc, turn=0.0, size=1.4):
     o.location, o.rotation_euler, o.scale = loc, (0, 0, turn), (size, size, size)
     return o
 
-def robot(id_, color, head, y):
-    bot = empty(f'bot_{id_}', (2.2, y - 0.3, 0.9))
-    part = lambda fn, loc, *a, **k: fn(loc, *a, parent=bot, **k)
-    for x in (-0.19, 0.19):
-        part(cyl, (x, 0, -0.55), 0.09, 0.55, STEEL)
-        part(box, (x, -0.07, -0.83), (0.24, 0.4, 0.12), WHITE, bevel=0.06)
-    part(ball, (0, 0, -0.28), 0.22, CHAR)
-    part(box, (0, 0, 0.12), (0.72, 0.46, 0.68), WHITE, bevel=0.2)
-    part(box, (0, -0.245, 0.14), (0.36, 0.03, 0.3), color, bevel=0.014)
-    part(cyl, (0, 0, 0.52), 0.09, 0.16, STEEL)
-    if head == 'ball':
-        part(ball, (0, 0, 0.84), 0.34, WHITE)
-    elif head == 'box':
-        part(box, (0, 0, 0.84), (0.66, 0.56, 0.52), WHITE, bevel=0.2)
-    else:
-        part(cyl, (0, 0, 0.84), 0.33, 0.48, WHITE)
-    part(box, (0, -0.3, 0.86), (0.46, 0.1, 0.22), CHAR, bevel=0.049)
-    for x in (-0.11, 0.11):
-        part(ball, (x, -0.355, 0.87), 0.045, color, glow=3.0)
-    for x in (-0.37, 0.37):
-        part(ball, (x, 0, 0.84), 0.09, color)
-    for x in (-0.47, 0.47):
-        part(ball, (x, 0, 0.34), 0.13, color)
-        part(cyl, (x, 0, 0.08), 0.065, 0.42, STEEL)
-        part(ball, (x, 0, -0.14), 0.085, CHAR)
-        part(cyl, (x, -0.03, -0.3), 0.06, 0.26, WHITE)
-        part(ball, (x, -0.05, -0.47), 0.09, color)
+# the people are built by people.py (Indian faces, office wear) and only placed here
+with bpy.data.libraries.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'people.blend')) as (src, dst):
+    dst.objects = src.objects
+PEOPLE = {o.name: o for o in dst.objects}
 
-    # what each agent carries tells its job
-    def shape(op, color_, glow=0.0, **k):
-        getattr(bpy.ops.mesh, f'primitive_{op}_add')(**k)
-        return finish(None, mat(color_, glow), bot)
-    if id_ in ('perplexity', 'seo'):  # looks things up
-        shape('torus', CHAR, location=(0.5, -0.3, -0.12), rotation=(math.pi / 2, 0, 0), major_radius=0.17, minor_radius=0.03, major_segments=20, minor_segments=6)
-        part(cyl, (0.5, -0.3, -0.12), 0.15, 0.015, DARK).rotation_euler = (math.pi / 2, 0, 0)
-        part(cyl, (0.5, -0.3, -0.42), 0.03, 0.26, WOOD)
-    if id_ == 'claude':  # headphones: deep work
-        shape('torus', CHAR, location=(0, 0, 0.98), rotation=(math.pi / 2, 0, 0), major_radius=0.36, minor_radius=0.045, major_segments=24, minor_segments=6)
-    if id_ == 'muse':  # an artist's beret and brush
-        part(ball, (0.06, 0, 1.13), 0.3, RED).scale = (1.15, 1.15, 0.4)
-        part(cyl, (0.06, 0, 1.28), 0.025, 0.1, RED)
-        part(cyl, (0.48, -0.2, -0.3), 0.022, 0.5, WOOD)
-        part(ball, (0.48, -0.2, -0.03), 0.05, BLUE)
-    if id_ == 'antigravity':  # a jet pack
-        for x in (-0.16, 0.16):
-            part(cyl, (x, 0.32, 0.16), 0.12, 0.5, color)
-            shape('cone', YELLOW, 2.0, location=(x, 0.32, -0.2), rotation=(math.pi, 0, 0), radius1=0.09, depth=0.24, vertices=12)
-    if id_ == 'codex':  # a checklist
-        part(box, (0.48, -0.24, -0.2), (0.36, 0.03, 0.46), WOOD, bevel=0.01)
-        part(box, (0.48, -0.262, -0.2), (0.3, 0.01, 0.38), WHITE, bevel=0)
-        for k in range(3):
-            part(box, (0.38, -0.272, -0.08 - k * 0.12), (0.06, 0.01, 0.06), GREEN, bevel=0)
-            part(box, (0.51, -0.272, -0.08 - k * 0.12), (0.14, 0.01, 0.025), CHAR, bevel=0)
-    if id_ == 'grok':  # an antenna that listens
-        part(cyl, (0, 0, 1.2), 0.025, 0.3, STEEL)
-        part(ball, (0, 0, 1.38), 0.08, color, glow=3.0)
-    if id_ == 'social':  # a megaphone
-        shape('cone', RED, location=(0.5, -0.38, -0.1), rotation=(math.pi / 2, 0, 0), radius1=0.2, radius2=0.06, depth=0.4, vertices=16)
+def person(id_, y):
+    # the names stay bot_ and arm_ because the web app turns one and waves the other
+    bot, arm = PEOPLE[f'body_{id_}'], PEOPLE[f'wave_{id_}']
+    for o in (bot, *bot.children, *arm.children):  # arm is one of bot's children
+        bpy.context.collection.objects.link(o)
+    bot.name, arm.name = f'bot_{id_}', f'arm_{id_}'
+    bot.location = (2.2, y - 0.3, 0.9)
+    return bot
 
 
 # ---------- floor plan: read from src/office/path.js, so walls and walk always match ----------
@@ -277,7 +232,7 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')
 PLAN = [(i, float(x), -float(z), float(w), int(d), c) for i, x, z, w, d, c in re.findall(
     r"\['(\w+)', '[^']*', (-?[\d.]+), (-?[\d.]+), ([\d.]+), (-?1), '#([0-9A-F]{6})'\]", open(os.path.join(SRC, 'office', 'path.js')).read())]
 TEAM = re.findall(r"id: '(\w+)'.*?color: '#([0-9A-F]{6})'", open(os.path.join(SRC, 'data', 'team.js')).read())
-assert len(PLAN) == 5 and len(TEAM) == 8, (len(PLAN), len(TEAM))
+assert len(PLAN) == 5 and len(TEAM) == 7, (len(PLAN), len(TEAM))
 DEEP, TALL, HALL, HALF = 14.0, 4.4, 3.5, 20.0  # room depth, wall height, half the hallway, half the building
 PLASTER, CHARCOAL, CARPET, OAK, GLASS = 'F3F1EC', '3C4043', 'C9C6BF', 'C9A27A', 'DCEBFA'
 PLANTS = ('potted_plant_01', 'potted_plant_02', 'potted_plant_04')
@@ -294,9 +249,9 @@ def move(objects, x, y, turn=0.0):
 
 pieces = []  # every piece of furniture, for the overlap check
 def piece(label, build, x=0.0, y=0.0, turn=0.0):
-    before = set(bpy.data.objects)
+    before = set(bpy.context.scene.objects)
     build()
-    made = set(bpy.data.objects) - before
+    made = set(bpy.context.scene.objects) - before
     move(made, x, y, turn)
     pieces.append((label, made))
 
@@ -358,10 +313,11 @@ def windows(w, y):
 def shell(id_, w, color):
     # built with the door at -y; walls are half-thick so neighbours meet without overlapping
     half = DEEP / 2
-    box((0, 0, 0.012), (w - 0.3, DEEP - 0.3, 0.02), soft(color, 0.35), bevel=0)
-    box((0, 0, 0.02), (w - 0.7, DEEP - 0.7, 0.02), soft(color, 0.8), bevel=0)
+    tint = '9AA0A6' if id_ == 'ai' else color  # the gallery stays neutral so the screens stand out
+    box((0, 0, 0.012), (w - 0.3, DEEP - 0.3, 0.02), soft(tint, 0.35), bevel=0)
+    box((0, 0, 0.02), (w - 0.7, DEEP - 0.7, 0.02), soft(tint, 0.8), bevel=0)
     for side in (-1, 1):
-        box((side * (w / 2 - 0.05), 0, TALL / 2), (0.1, DEEP, TALL), soft(color, 0.78), bevel=0)
+        box((side * (w / 2 - 0.05), 0, TALL / 2), (0.1, DEEP, TALL), soft(tint, 0.78), bevel=0)
         box((side * (w / 2 - 0.12), 0, 0.09), (0.04, DEEP, 0.18), WHITE, bevel=0)
     windows(w, half - 0.1)
     for x in ([0] if w < 20 else [-6, 6]):
@@ -392,11 +348,16 @@ def monitor(x, y, w=1.05, tint='E8F0FE', ink=BLUE):
     cyl((x, y + 0.03, 1.2), 0.035, 0.32, METAL)
     box((x, y + 0.02, 1.06), (0.36, 0.22, 0.025), METAL, bevel=0)
 
-def agent_desk(color):
-    desk(-0.45, 0, 2.7, 1.2)
-    monitor(-1.05, 0.25, 1.05, soft(color, 0.85), color)
-    monitor(0.1, 0.25, 1.05, soft(color, 0.85), color)
-    keyboard(-0.6, -0.3)
+def workstation(id_, color):
+    # desk, laptop, chair and the person sitting at it, facing the visitor
+    desk(0, 0, 1.85, 1.2)
+    prop('classic_laptop', (0, 0.12, 1.05), math.pi, 0.8)
+    before = set(bpy.context.scene.objects)
+    chair(0, 0, color)
+    move(set(bpy.context.scene.objects) - before, 0, 0.98, math.pi)
+    person(id_, 0.3).location = (0, 0.85, 0.9)
+    # name and job on the front of the desk
+    screen(f'screen_n_{id_}', (0, -0.64, 0.66), 1.8, 0.6)
 
 def reception():
     box((0, 0, 0.62), (4.2, 0.9, 1.24), WHITE, bevel=0.1)
@@ -418,26 +379,8 @@ def bookcase():
 
 def project_wall():
     box((0, 0, 2.1), (7.4, 0.25, 3.7), CHARCOAL, bevel=0.03)
-    for n in range(6):
-        screen(f'screen_p{n}', (-2.35 + (n % 3) * 2.35, -0.18, 3.0 - (n // 3) * 1.65), 2.15, 1.45)
-
-def network():
-    # one AI core, joined to a screen for each AI system in src/data/architectures.js
-    z0 = 2.4
-    cyl((0, 0, 0.2), 1.0, 0.4, DARK)
-    cyl((0, 0, 0.43), 0.8, 0.06, BLUE, glow=2.0)
-    ball((0, 0, z0), 0.36, BLUE, name='node_core', glow=1.6)
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.78, minor_radius=0.03, location=(0, 0, z0))
-    finish('ring', mat(BLUE, 2.0), None)
-    for n in range(6):
-        side, z = (-1, 1)[n % 2], 3.55 - (n // 2) * 1.15
-        screen(f'screen_a{n}', (side * 1.98, 0, z), 1.8, 1.0)
-        dx, dz = side * 1.05, z - z0
-        o = box((dx / 2, 0.1, z0 + dz / 2), (math.hypot(dx, dz), 0.04, 0.04), COLORS[n % 4], bevel=0, glow=1.0)
-        o.rotation_euler = (0, -math.atan2(dz, dx), 0)
-        ball((dx * 0.75, 0.05, z0 + dz * 0.75), 0.07, COLORS[n % 4], name=f'node_{n}', glow=1.6)
-    for side in (-1, 1):
-        cyl((side * 1.98, 0.12, TALL / 2), 0.03, TALL, CHARCOAL)
+    for n in range(9):  # one screen per project
+        screen(f'screen_p{n}', (-2.35 + (n % 3) * 2.35, -0.18, 3.3 - (n // 3) * 1.18), 2.15, 1.06)
 
 def stand_screen(name, w, h, z):
     screen(name, (0, 0, z), w, h)
@@ -455,35 +398,9 @@ def work_table():
         a_ = n * math.tau / 4 + 0.6
         box((0.45 * math.cos(a_), 0.45 * math.sin(a_), 0.77), (0.3, 0.22, 0.02), COLORS[n], bevel=0)
 
-def work_board():
-    # sticky notes moving from idea to done
-    box((0, 0, 1.75), (5.2, 0.08, 1.7), WHITE, bevel=0.02)
-    for x in (-2.3, 2.3):
-        cyl((x, 0.06, 0.45), 0.04, 0.9, METAL)
-    for c in range(4):
-        box((-1.95 + c * 1.3, -0.05, 2.45), (1.1, 0.02, 0.1), COLORS[c], bevel=0)
-        for n in range((4, 3, 2, 5)[c]):
-            box((-2.2 + c * 1.3 + (n % 2) * 0.5, -0.05, 2.15 - (n // 2) * 0.42), (0.36, 0.02, 0.32), soft(COLORS[(c + n) % 4], 0.45), bevel=0)
-
 def beanbag(color):
     ball((0, 0, 0.36), 0.62, color).scale = (1, 1, 0.58)
     ball((0, 0.24, 0.62), 0.42, color).scale = (1, 0.7, 0.9)
-
-def rack():
-    box((0, 0, 1.6), (1.3, 1.1, 3.2), 'E3E6EA', bevel=0.05)
-    for row in range(8):
-        z = 0.45 + row * 0.34
-        box((0, -0.56, z), (1.1, 0.04, 0.24), '5F6368', bevel=0)
-        for k in range(3):
-            box((-0.38 + k * 0.17, -0.59, z), (0.08, 0.03, 0.08), COLORS[(row + k) % 4], name=f'led_{(row + k) % 3}_{len(bpy.data.objects)}', glow=3.0, bevel=0)
-
-def lab_desk():
-    desk(0, 0, 3.4, 1.3)
-    screen('screen_code', (-0.5, 0.3, 1.85), 1.6, 1.0)
-    screen('screen_side0', (1.0, 0.3, 1.75), 1.1, 0.8)
-    for x in (-0.5, 1.0):
-        cyl((x, 0.36, 1.2), 0.04, 0.32, METAL)
-    keyboard(-0.5, -0.3)
 
 def coffee_bar():
     box((0, 0, 0.6), (4.4, 0.9, 1.2), WHITE, bevel=0.06)
@@ -505,7 +422,12 @@ def sign(name, w, h, z):
         cyl((x, 0.05, (z + h / 2 + TALL) / 2), 0.012, TALL - z - h / 2, CHARCOAL)
 
 # ---------- rooms, each built around its middle with the door at -y ----------
+def host():
+    # the turn lives on a holder, because the web app sets the person's own rotation
+    person('host', 0.3).parent = empty('host_turn', (0, 0, 0))
+
 def entrance(w, color):
+    piece('host', host, 0.4, -3.4, math.pi)  # says hello, turned to face the visitor
     piece('welcome', lambda: sign('screen_welcome', 3.6, 1.1, 3.65), 0, -3.6, math.pi)
     item('sofa left', 'sofa_02', -2.7, -1.0, math.pi / 2, 1.4)
     item('sofa right', 'sofa_02', 2.7, -1.0, -math.pi / 2, 1.4)
@@ -515,16 +437,11 @@ def entrance(w, color):
 
 def team_room(w, color):
     for i, (id_, tint) in enumerate(TEAM):
-        # same places as deskAt() in path.js
-        x, y = (i % 4 - 1.5) * 5.4, -0.4 if i < 4 else 4.4
-        cyl((x, y - 0.5, 0.036), 1.9, 0.012, soft(tint, 0.55))
-        piece(f'desk {id_}', lambda: agent_desk(tint), x, y)
-        piece(f'chair {id_}', lambda: chair(0, 0, tint), x - 0.45, y - 1.1)
-        piece(f'robot {id_}', lambda: robot(id_, tint, ('ball', 'box', 'drum')[i % 3], 0.3), x + 1.65 - 2.2, y - 0.4)
-        piece(f'sign {id_}', lambda: sign(f'sign_{id_}', 2.5, 1.0, 3.2), x, y + 0.7)
-    piece('table', work_table, 0, 1.75)
-    piece('board', work_board, 0, 6.35)
-    piece('letters', lambda: letters('AI TEAM', 0, 0, 3.35, 0.62), 0, 1.75)
+        # same places as deskAt() in path.js: one row, so no desk hides another
+        x = (i - 3) * 2.05
+        cyl((x, 4.6, 0.036), 0.98, 0.012, soft(tint, 0.55))
+        piece(f'seat {id_}', lambda: workstation(id_, tint), x, 4.4)
+    piece('team wall', team_wall, 0, 6.35)
     for x, c in ((-9, RED), (-7.4, YELLOW), (7.4, GREEN), (9, BLUE)):
         piece('beanbag', lambda: beanbag(c), x, -5.3)
     for x in (-11, 11):
@@ -537,8 +454,9 @@ def contact_room(w, color):
         item('armchair', 'modern_arm_chair_01', x * 5.4, -2.6, -x * math.pi / 2, 1.45)
         item('armchair', 'modern_arm_chair_01', x * 5.4, 0.4, -x * math.pi / 2, 1.45)
         item('table', 'coffee_table_round_01', x * 5.4, -1.1, 0, 0.9)
-        piece('bookcase', bookcase, x * 5.6, 5.8)
-        item('plant', 'potted_plant_02', x * 3.4, 5.4, x, 2.0)
+        item('plant', 'potted_plant_02', x * 2.7, 5.4, x, 2.0)
+    piece('hire board', lambda: stand_screen('screen_hire', 3.4, 2.2, 2.6), -5.6, 5.8)
+    piece('loop board', lambda: stand_screen('screen_loop', 3.4, 2.2, 2.6), 5.6, 5.8)
 
 def project_room(w, color):
     piece('project wall', project_wall, 0, 4.6)
@@ -549,22 +467,34 @@ def project_room(w, color):
         item('plant', 'potted_plant_01', x * 6.4, 5.0, x, 2.1)
         piece('bookcase', bookcase, x * 7.0, -0.5, -x * math.pi / 2)
 
+def wall_screen(name, x, z, w, h):
+    screen(name, (x, 0, z), w, h)
+
+def gallery():
+    # light wall, three columns that read from the door: skills, systems, what is trending
+    box((0, 0.2, 2.25), (12.7, 0.1, 3.9), 'F8F9FA', bevel=0)
+    wall_screen('screen_tech', -4.1, 2.57, 4.0, 2.86)
+    for n in range(6):
+        wall_screen(f'screen_a{n}', (-0.98, 0.98)[n % 2], 3.55 - (n // 2) * 0.98, 1.86, 0.9)
+    for n in range(9):  # one screen per trending concept
+        wall_screen(f'screen_c{n}', 4.1 + (n % 3 - 1) * 1.36, 3.55 - (n // 3) * 0.98, 1.3, 0.9)
+    wall_screen('screen_blog', 0, 0.68, 12.2, 0.6)
+
+def team_wall():
+    # profiles and the way of working, all above head height so no desk or person hides them
+    box((0, 0.2, 3.43), (14.2, 0.1, 1.96), '202124', bevel=0)
+    for i, (id_, _) in enumerate(TEAM):
+        wall_screen(f'sign_{id_}', (i % 4 - 2) * 2.75 + (1.375 if i > 3 else 0), 3.92 - (i // 4) * 0.94, 2.65, 0.88)
+    wall_screen('screen_flow', 5.5, 3.45, 2.65, 1.82)
+
 def ai_room(w, color):
-    piece('network', network, 0, 2.2)
-    piece('tech wall', lambda: stand_screen('screen_tech', 3.8, 2.375, 3.0), -5.3, 5.6, 0.35)
-    piece('blog', lambda: stand_screen('screen_blog', 3.0, 1.875, 3.0), 5.2, 5.6, -0.35)
-    for k in range(3):
-        piece(f'rack {k}', rack, 7.0, 0.6 + k * 1.6, -math.pi / 2)
-    piece('lab desk', lab_desk, -5.4, 1.0)
-    piece('lab chair', lambda: chair(0, 0, color), -5.7, -0.3)
-    item('plant', 'potted_plant_04', -6.6, -4.8, 0, 2.0)
-    item('plant', 'potted_plant_04', 6.6, -4.8, 0, 2.0)
+    piece('gallery', gallery, 0, 4.4)
 
 for id_, cx, cy, w, door, color in PLAN:
-    before, first = set(bpy.data.objects), len(pieces)
+    before, first = set(bpy.context.scene.objects), len(pieces)
     shell(id_, w, color)
     {'home': entrance, 'team': team_room, 'contact': contact_room, 'projects': project_room, 'ai': ai_room}[id_](w, color)
-    move(set(bpy.data.objects) - before, cx, cy, 0 if door > 0 else math.pi)
+    move(set(bpy.context.scene.objects) - before, cx, cy, 0 if door > 0 else math.pi)
     for n in range(first, len(pieces)):
         pieces[n] = (f'{id_}: {pieces[n][0]}', pieces[n][1], (cx - w / 2, cx + w / 2, cy - DEEP / 2, cy + DEEP / 2))
 
@@ -625,7 +555,7 @@ panes[0].name = 'glass_all'
 # one mesh per material keeps draw calls low; LEDs stay in three blinking groups
 groups = {}
 for o in bpy.context.scene.objects:
-    if o.type != 'MESH' or (o.parent and not o.parent.name.startswith('bot_')) or o.name in ('floor', 'ceiling') or o.name.startswith(('screen_', 'sign_', 'door_', 'glass_', 'node_', 'ring', 'prop_')):
+    if o.type != 'MESH' or (o.parent and not o.parent.name.startswith(('bot_', 'arm_'))) or o.name in ('floor', 'ceiling') or o.name.startswith(('screen_', 'sign_', 'door_', 'glass_', 'node_', 'ring', 'prop_')):
         continue
     key = o.name[:5] if o.name.startswith('led_') else o.data.materials[0].name
     if o.parent:
@@ -644,9 +574,10 @@ print('objects', len(bpy.context.scene.objects))
 
 # web-sized textures and compressed meshes
 for image in bpy.data.images:
-    if image.size[0] > 512:
+    if image.size[0] > 512 and not image.name.startswith(('skin_', 'male_', 'female_')):  # faces stay sharp
         image.scale(512, 512)
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'models', 'office.glb')
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True,
-                          export_image_format='JPEG', export_jpeg_quality=78)
+                          export_draco_mesh_compression_enable=True,  # decoder sits in public/draco
+                          export_image_format='AUTO', export_jpeg_quality=78)  # AUTO: hair needs its alpha

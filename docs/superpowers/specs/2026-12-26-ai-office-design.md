@@ -1,6 +1,6 @@
 # Design: Virtual AI Office
 
-> **Changed on 2026-12-26:** the office now has five stops: About me (always first), Team, Contact, Project Lab, AI Lab. Visitors walk between them through a hallway; details open in a side panel (a bottom sheet on phones), not in a popup. The room list lives in `src/office/path.js`. The text below is the first version.
+> **Changed on 2026-12-26:** the office now has five stops: About me (always first), Team, Contact, Project Lab, AI Skills. Visitors walk between them through a hallway; details open in a side panel (a bottom sheet on phones), not in a popup. The room list lives in `src/office/path.js`. The text below is the first version.
 
 ## Intent
 Get Vivek hired as a Full Stack AI Developer. The site is a 3D software company: Vivek is the manager, AI agents are the employees. A recruiter reaches any person or project in one click.
@@ -27,7 +27,7 @@ Work comes first, team second.
 |----|-------|---------------|
 | home | Lobby | Hero: "Full Stack AI Developer", buttons "Meet the manager", "See the work" |
 | contact | Manager: Vivek | Who he is, email, socials, resume button, map |
-| ai | AI Lab | Existing AI skills and agent flow |
+| ai | AI Skills | Existing AI skills and agent flow |
 | stack | Server room | Existing stack |
 | projects | Project wall | Six projects; click opens story |
 | perplexity | Perplexity | Research and ideas |
@@ -44,7 +44,7 @@ Work comes first, team second.
 - Team panel: name, job, two or three lines in first person from Vivek ("I use Claude for ..."). A line under the team reads "AI tools I work with". No partnership claim.
 - Click: a click on empty page area is tested against the 3D cabins; the hit cabin's section scrolls into view and the camera follows. Panels and links keep normal clicks.
 - Directory: the existing bottom-right room map lists cabin names; on phones the top menu does this. Keyboard users use these, not the 3D.
-- Navigation: AI Lab, Projects, Team, Blogs, and a "Meet the manager" button.
+- Navigation: AI Skills, Projects, Team, Blogs, and a "Meet the manager" button.
 - Project story: native dialog with the fields above plus tech and live link. A field with no text is hidden. Nothing is invented.
 - Footer: repeats "Meet the manager", since the page now ends at the Library.
 - Unchanged: light/dark, reduced motion, page works with no WebGL.

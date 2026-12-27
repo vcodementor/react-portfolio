@@ -5,7 +5,7 @@ export const plan = [
   ['team', 'Team', -8, -10.5, 24, 1, '#4285F4'],
   ['contact', 'Contact', -12, 10.5, 16, -1, '#34A853'],
   ['projects', 'Project Lab', 12, 10.5, 16, -1, '#FBBC04'],
-  ['ai', 'AI Lab', 12, -10.5, 16, 1, '#EA4335'],
+  ['ai', 'AI Skills', 12, -10.5, 16, 1, '#EA4335'],
 ];
 export const rooms = plan.map(([id, label]) => [id, label]);
 export const DEPTH = 14; // of every room
@@ -19,7 +19,8 @@ export const stands = plan.map(([id, , x, z, , door]) => (id === 'home'
   : { x, z: z + door * 5.2, yaw: door > 0 ? Math.PI : 0 }));
 
 // Desks in the team room, two rows of four; index follows data/team.js
-export const deskAt = (i) => ({ x: plan[1][2] + ((i % 4) - 1.5) * 5.4, z: plan[1][3] - (i < 4 ? -0.4 : 4.4) });
+// one row of desks, so no one hides anyone
+export const deskAt = (i) => ({ x: plan[1][2] + (i - 3) * 2.05, z: plan[1][3] - 4.4 });
 
 export const roomAt = (x, z) => plan.find(([, , cx, cz, width]) =>
   Math.abs(x - cx) < width / 2 && Math.abs(z - cz) < DEPTH / 2)?.[0] || null;

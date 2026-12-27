@@ -3,7 +3,7 @@ import Portfolio from './Portfolio';
 import { projects } from '../data/projects';
 import { team } from '../data/team';
 import { architectures } from '../data/architectures';
-import { aiSkills } from '../data/ai';
+import { aiSkills, trending } from '../data/ai';
 import { languages, layers, extras } from '../data/stack';
 import { logos, logoShape } from '../data/logos';
 import { rooms } from '../office/path';
@@ -28,7 +28,7 @@ beforeEach(() => { mockRoom = 0; });
 
 test('without 3D the page has all content and a menu of exactly five rooms, introduction first', async () => {
   const { container } = render(<Portfolio />);
-  expect([...container.querySelectorAll('nav a')].map((a) => a.textContent)).toEqual(['About me', 'Team', 'Contact', 'Project Lab', 'AI Lab']);
+  expect([...container.querySelectorAll('nav a')].map((a) => a.textContent)).toEqual(['About me', 'Team', 'Contact', 'Project Lab', 'AI Skills']);
   for (const [id] of rooms) expect(container.querySelectorAll(`section#${id}`)).toHaveLength(1);
   for (const { name } of team) expect(screen.getByRole('heading', { name })).toBeInTheDocument();
   for (const { title } of projects) {
@@ -36,6 +36,12 @@ test('without 3D the page has all content and a menu of exactly five rooms, intr
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'All projects' }));
   }
+  for (const [name, , , points] of trending) {
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByText(points[0])).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /All concepts/ }));
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'AI systems' }));
   for (const { title, steps } of architectures) {
     fireEvent.click(screen.getByRole('button', { name: title }));
     expect(screen.getByRole('img', { name: `${title}: ${steps.map(([name]) => name).join(', ')}` })).toBeInTheDocument();
