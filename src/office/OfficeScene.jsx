@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { projects } from '../data/projects';
+import { team } from '../data/team';
 import { rooms, stationAt, cameraAt, roomTops } from './path';
 import { drawCode, drawBars, drawTitle } from './screens';
 
@@ -58,6 +59,7 @@ const OfficeScene = ({ darkMode }) => {
     const nodes = [];
     let ring;
     const screens = {};
+    const bots = [];
     const disposables = [];
 
     const paint = (name, ...args) => {
@@ -104,6 +106,10 @@ const OfficeScene = ({ darkMode }) => {
         agent.position.set(3.6 - Math.sin(travel * Math.PI) * 3, 1.9 + Math.sin(t * 1.8) * 0.18 + Math.sin(travel * Math.PI) * 2, -room * SPACING + 0.6);
         agent.rotation.y = -0.3 + pointer.x * 1.4 + Math.sin(t * 0.6) * 0.3 + travel * Math.PI * 2;
       }
+      bots.forEach((bot, i) => {
+        bot.position.y = 0.9 + Math.sin(t * 1.6 + i) * 0.08;
+        bot.rotation.y = Math.sin(t * 0.7 + i * 2) * 0.35;
+      });
       nodes.forEach((node, i) => node.scale.setScalar(1 + Math.max(0, Math.sin(t * 3 - i * 0.55)) * 0.7));
       if (ring) ring.rotation.y = t * 0.6;
       leds.forEach((led, i) => {
@@ -173,9 +179,21 @@ const OfficeScene = ({ darkMode }) => {
           if (o.name === 'floor') floor = o;
           if (o.name === 'ring') ring = o;
           if (o.name.startsWith('node_')) nodes.push(o);
+          if (o.name.startsWith('bot_')) bots.push(o);
           if (!o.isMesh) return;
           o.castShadow = o.name !== 'floor';
           o.receiveShadow = true;
+          if (o.name.startsWith('glass_')) {
+            o.material.transparent = true;
+            o.material.opacity = 0.35;
+            o.material.depthWrite = false;
+            o.castShadow = false;
+          }
+          const member = o.name.startsWith('sign_') && team.find((m) => `sign_${m.id}` === o.name);
+          if (member) {
+            addScreen(o, (ctx) => drawTitle(ctx, member.name, member.role, member.color));
+            paint(o.name);
+          }
           if (o.name.startsWith('led_')) leds.push(o);
           if (o.name === 'screen_code') addScreen(o, drawCode);
           if (o.name.startsWith('screen_side')) addScreen(o, drawBars);
@@ -185,8 +203,8 @@ const OfficeScene = ({ darkMode }) => {
             addScreen(o, (ctx) => drawTitle(ctx, p.title, p.category, p.color));
             paint(o.name);
           }
-          if (o.name === 'screen_reception') {
-            addScreen(o, (ctx) => drawTitle(ctx, 'Say hello', 'Reception', '#1A73E8'));
+          if (o.name === 'screen_manager') {
+            addScreen(o, (ctx) => drawTitle(ctx, 'Vivek Patel', 'Manager', '#1A73E8'));
             paint(o.name);
           }
         });

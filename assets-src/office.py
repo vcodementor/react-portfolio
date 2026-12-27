@@ -103,13 +103,16 @@ def empty(name, loc):
     bpy.context.collection.objects.link(o)
     return o
 
-# shell: one long floor, a rug per room, a right wall with windows
-box((0, 3 * ROOM, -0.15), (18, 7 * ROOM + 6, 0.3), 'E8EAED', name='floor', bevel=0)
-for i in range(7):
+# shell: one long floor, a tinted rug per room, a right wall with windows
+ROOMS = 13
+TINTS = {BLUE: 'D2E3FC', RED: 'FAD2CF', YELLOW: 'FEEFC3', GREEN: 'CEEAD6'}
+# same order and colors as src/office/path.js and src/data/team.js
+ROOM_COLORS = [BLUE, BLUE, RED, GREEN, YELLOW, BLUE, RED, YELLOW, GREEN, BLUE, RED, YELLOW, GREEN]
+box((0, (ROOMS - 1) * ROOM / 2, -0.15), (18, ROOMS * ROOM + 6, 0.3), 'E8EAED', name='floor', bevel=0)
+for i, color in enumerate(ROOM_COLORS):
     y = i * ROOM
-    color = COLORS[i % 4]
     box((0.3, y, 0.02), (8.5, 7.5, 0.04), color, bevel=0)
-    box((0.3, y, 0.04), (7.9, 6.9, 0.04), WHITE, bevel=0)
+    box((0.3, y, 0.04), (7.9, 6.9, 0.04), TINTS[color], bevel=0)
     box((7.2, y, 1.6), (0.25, 9, 3.2), WHITE)
     for dy in (-2.4, 0, 2.4):
         box((7.05, y + dy, 1.9), (0.05, 1.8, 1.5), 'AECBFA', glow=0.5)
@@ -147,8 +150,20 @@ part(ball, (0, -0.25, -0.18), 0.08, GREEN, glow=1.5)
 part(ball, (0, 0, 1.0), 0.11, YELLOW, glow=2.0)
 plant(-3.6, y + 1.2)
 
-# 1 AI lab: a floating neural network over a projector, inside a spinning ring
+# 1 manager office
 y = ROOM
+box((0.3, y - 0.2, 0.7), (4.6, 1.2, 1.4), WHITE, bevel=0.2)
+box((0.3, y - 0.2, 1.47), (4.9, 1.4, 0.14), WOOD)
+box((0.3, y + 1.6, 2.4), (5.4, 0.25, 4.4), DARK)
+for i, (c, h) in enumerate(zip(COLORS, (1.2, 2.0, 1.6, 2.5))):
+    box((-1.05 + i * 0.9, y + 1.42, 0.9 + h / 2), (0.55, 0.12, h), c, bevel=0.2, glow=0.6)
+box((-1.0, y - 0.3, 1.65), (0.55, 0.4, 0.22), RED, bevel=0.08)
+screen('screen_manager', (1.4, y - 0.25, 2.05), 1.1, 0.75)
+plant(-3.6, y)
+plant(4.3, y)
+
+# 2 AI lab: a floating neural network over a projector, inside a spinning ring
+y = 2 * ROOM
 cyl((0.3, y, 0.2), 1.5, 0.4, DARK)
 cyl((0.3, y, 0.43), 1.15, 0.06, BLUE, glow=2.0)
 layers = (3, 5, 5, 3)
@@ -177,8 +192,8 @@ for n in range(3):
 desk(-3.9, y - 0.8, 1.8, 1.0, DARK)
 box((-3.9, y - 0.8, 1.45), (0.9, 0.08, 0.65), BLUE, glow=0.8)
 
-# 2 server room
-y = 2 * ROOM
+# 3 server room
+y = 3 * ROOM
 for n, x in enumerate((-2.4, -0.6, 1.2, 3.0)):
     box((x, y + 0.6, 1.6), (1.4, 1.2, 3.2), DARK, bevel=0.08)
     for row in range(8):
@@ -189,8 +204,8 @@ for n, x in enumerate((-2.4, -0.6, 1.2, 3.0)):
     box((x, y - 0.6, 0.08), (0.12, 1.2, 0.08), COLORS[n])
 box((0.3, y - 1.2, 0.08), (5.6, 0.12, 0.08), BLUE)
 
-# 3 project wall
-y = 3 * ROOM
+# 4 project wall
+y = 4 * ROOM
 box((0.3, y + 1.0, 2.4), (7.4, 0.25, 4.6), DARK)
 for n in range(6):
     screen(f'screen_p{n}', (-1.95 + (n % 3) * 2.25, y + 0.82, 3.4 - (n // 3) * 1.75), 2.0, 1.45)
@@ -199,8 +214,47 @@ for x in (-1.2, 1.8):
     box((x, y - 1.0, 0.14), (0.15, 0.6, 0.28), DARK)
 plant(-3.9, y + 0.4)
 
-# 4 lounge
-y = 4 * ROOM
+# 5-10 agent cabins: glass back and sides, name sign, desk, and a robot with its own head
+def robot(id_, color, head, y):
+    bot = empty(f'bot_{id_}', (2.3, y - 0.4, 0.9))
+    part = lambda fn, loc, *a, **k: fn(loc, *a, parent=bot, **k)
+    part(box, (0, 0, 0), (0.75, 0.6, 0.85), color, bevel=0.22)
+    part(box, (0, -0.31, 0.05), (0.45, 0.05, 0.3), WHITE)
+    if head == 'ball':
+        part(ball, (0, 0, 0.82), 0.4, WHITE)
+    elif head == 'box':
+        part(box, (0, 0, 0.82), (0.75, 0.6, 0.6), WHITE, bevel=0.14)
+    else:
+        part(cyl, (0, 0, 0.82), 0.4, 0.55, WHITE)
+    for x in (-0.14, 0.14):
+        part(ball, (x, -0.4, 0.84), 0.07, color, glow=2.0)
+    part(ball, (0, 0, 1.4 if head == 'ball' else 1.3), 0.1, color, glow=2.0)
+    for x in (-0.5, 0.5):
+        part(box, (x, 0, -0.05), (0.14, 0.2, 0.6), color, bevel=0.06)
+
+def cabin(n, id_, color, head):
+    y = n * ROOM
+    box((0.3, y + 2.0, 1.7), (6.4, 0.08, 3.4), TINTS[color], name=f'glass_back_{id_}', bevel=0)
+    for x in (-2.9, 3.5):
+        box((x, y + 0.6, 1.3), (0.08, 2.8, 2.6), TINTS[color], name=f'glass_side_{id_}{int(x > 0)}', bevel=0)
+        for dy in (-0.8, 2.0):
+            box((x, y + dy, 1.7 if dy > 0 else 1.3), (0.14, 0.14, 3.4 if dy > 0 else 2.6), color)
+    box((0.3, y + 2.0, 3.45), (6.5, 0.14, 0.14), color)
+    screen(f'sign_{id_}', (0.3, y + 1.85, 2.65), 2.6, 1.2)
+    desk(-0.4, y + 0.4, 2.6, 1.2)
+    box((-0.4, y + 0.6, 1.55), (1.0, 0.08, 0.7), DARK)
+    box((-0.4, y + 0.55, 1.55), (0.88, 0.02, 0.58), color, glow=0.6)
+    box((-0.4, y + 0.1, 1.11), (0.9, 0.35, 0.05), DARK)
+    chair(-0.4, y - 0.8, color)
+    robot(id_, color, head, y)
+    plant(-3.8, y + 1.0)
+
+for n, (id_, head) in enumerate((('perplexity', 'ball'), ('claude', 'box'), ('muse', 'drum'),
+                                 ('antigravity', 'ball'), ('codex', 'box'), ('grok', 'drum'))):
+    cabin(5 + n, id_, ROOM_COLORS[5 + n], head)
+
+# 11 lounge
+y = 11 * ROOM
 box((0.3, y + 0.9, 0.55), (4.4, 1.3, 0.6), BLUE, bevel=0.2)
 box((0.3, y + 1.45, 1.25), (4.4, 0.4, 1.1), BLUE, bevel=0.18)
 for x in (-1.95, 2.55):
@@ -214,8 +268,8 @@ for x, c in ((-0.1, WHITE), (0.7, GREEN)):
 plant(-3.4, y + 0.6)
 plant(4.2, y + 0.6)
 
-# 5 library
-y = 5 * ROOM
+# 12 library
+y = 12 * ROOM
 for sx in (-1.7, 2.3):
     box((sx, y + 1.1, 2.0), (3.6, 0.15, 4.0), WOOD)
     for row in range(4):
@@ -228,22 +282,10 @@ for sx in (-1.7, 2.3):
             x += w
 chair(0.3, y - 1.2, RED)
 
-# 6 reception
-y = 6 * ROOM
-box((0.3, y - 0.2, 0.7), (4.6, 1.2, 1.4), WHITE, bevel=0.2)
-box((0.3, y - 0.2, 1.47), (4.9, 1.4, 0.14), WOOD)
-box((0.3, y + 1.6, 2.4), (5.4, 0.25, 4.4), DARK)
-for i, (c, h) in enumerate(zip(COLORS, (1.2, 2.0, 1.6, 2.5))):
-    box((-1.05 + i * 0.9, y + 1.42, 0.9 + h / 2), (0.55, 0.12, h), c, bevel=0.2, glow=0.6)
-box((-1.0, y - 0.3, 1.65), (0.55, 0.4, 0.22), RED, bevel=0.08)
-screen('screen_reception', (1.4, y - 0.25, 2.05), 1.1, 0.75)
-plant(-3.6, y)
-plant(4.3, y)
-
 # one mesh per material keeps draw calls low; LEDs stay in three blinking groups
 groups = {}
 for o in bpy.context.scene.objects:
-    if o.type != 'MESH' or o.parent or o.name == 'floor' or o.name.startswith(('screen_', 'node_', 'ring')):
+    if o.type != 'MESH' or o.parent or o.name == 'floor' or o.name.startswith(('screen_', 'sign_', 'glass_', 'node_', 'ring')):
         continue
     key = o.name[:5] if o.name.startswith('led_') else o.data.materials[0].name
     groups.setdefault(key, []).append(o)
