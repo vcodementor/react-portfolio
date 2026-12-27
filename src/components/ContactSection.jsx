@@ -12,8 +12,8 @@ const ContactSection = ({ darkMode }) => {
       <Reveal>
         <div className={`${t.panel} grid gap-8 overflow-hidden p-8`}>
           <div className="self-center">
-            <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Manager: Vivek Patel</h2>
-            <p className={`mt-4 text-lg ${t.muted}`}>Full Stack AI Developer. I lead this office: I decide what gets built, check the work and ship it. Available for hire.</p>
+            <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Vivek Patel</h2>
+            <p className={`mt-4 text-lg ${t.muted}`}>Full Stack AI Developer. I work with an AI team: I decide what gets built, check the work and ship it. Available for hire.</p>
             <a href="mailto:vcodementor@gmail.com" className="mt-6 inline-block rounded-full bg-gblue-strong px-7 py-3.5 font-bold text-white">Email me</a>
             {resumeUrl && <a href={resumeUrl} className={`ml-3 inline-block font-bold underline ${t.accent}`}>Resume</a>}
             <Socials darkMode={darkMode} className="mt-6" />

@@ -1,33 +1,85 @@
+import { architectures } from '../data/architectures';
 import { aiSkills } from '../data/ai';
+import { languages, layers, extras } from '../data/stack';
 import AgentFlow from './AgentFlow';
-import { tiltHandlers } from '../three/tilt';
-import Reveal from '../hooks/Reveal';
+import BlogsSection from './BlogsSection';
+import Skill from './Skill';
 import { tone } from './ui';
 
-const AiSection = ({ darkMode }) => {
-  const t = tone(darkMode, 'red');
+const tabs = [['flows', 'AI systems'], ['skills', 'All skills'], ['blogs', 'Blogs']];
+// around the middle of the map, in percent
+const spots = [[20, 14], [80, 14], [16, 50], [84, 50], [20, 86], [80, 86]];
+
+const Flows = ({ darkMode, current, onPick }) => {
+  const t = tone(darkMode);
+  const at = architectures[current];
+  const linked = (id) => at.links.includes(id);
   return (
-    <section id="ai" className="py-24">
-      <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">AI engineering</h2>
-      <p className={`mt-3 text-lg ${t.muted}`}>From a prompt that works once to a product that keeps working.</p>
-      <Reveal className="mt-10">
-        <div className={`${t.panel} p-6`}>
-          <AgentFlow />
-        </div>
-      </Reveal>
-      <div className="mt-6 grid gap-6">
-        {aiSkills.map((group) => (
-          <Reveal key={group.title}>
-            <div {...tiltHandlers} className={`${t.panel} border-l-8 p-7 transition-transform duration-200`} style={{ borderLeftColor: group.color }}>
-              <h3 className="text-2xl font-bold">{group.title}</h3>
-              <p className={`mt-2 ${t.muted}`}>{group.text}</p>
-              <ul className="pop mt-5 flex flex-wrap gap-2">
-                {group.skills.map((skill) => <li key={skill} className={t.chip}>{skill}</li>)}
-              </ul>
-            </div>
-          </Reveal>
+    <>
+      <div className="relative mt-5 h-64">
+        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+          {architectures.map((a, i) => (
+            <line key={a.id} x1="50" y1="50" x2={spots[i][0]} y2={spots[i][1]} stroke={a.color} vectorEffect="non-scaling-stroke"
+              strokeWidth={i === current || linked(a.id) ? 4 : 1.5} strokeDasharray="6 8" className="flow-line" />
+          ))}
+        </svg>
+        <span className="absolute left-1/2 top-1/2 grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-gblue-strong text-center text-sm font-bold text-white shadow-lg">Your AI product</span>
+        {architectures.map((a, i) => (
+          <button key={a.id} type="button" aria-pressed={i === current} onClick={() => onPick({ flow: i })}
+            className={`absolute min-h-[44px] w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 px-2 py-1.5 text-sm font-bold text-ink shadow-md ${i === current ? 'bg-gblue-soft' : 'bg-paper'}`}
+            style={{ left: `${spots[i][0]}%`, top: `${spots[i][1]}%`, borderColor: a.color }}>
+            {a.title}
+          </button>
         ))}
       </div>
+      <h3 className="mt-6 border-l-8 pl-4 text-2xl font-bold" style={{ borderLeftColor: at.color }}>{at.title}</h3>
+      <p className={`mt-2 ${t.muted}`}>{at.text}</p>
+      <div className="mt-4"><AgentFlow title={at.title} steps={at.steps} color={at.color} /></div>
+      <ol className="mt-4 grid gap-3">
+        {at.steps.map(([name, text], i) => (
+          <li key={name}><strong>{i + 1}. {name}.</strong> <span className={t.muted}>{text}</span></li>
+        ))}
+      </ol>
+      <h4 className="mt-6 font-bold">Tools</h4>
+      <ul className="mt-2 flex flex-wrap gap-2">{at.tools.map((name) => <Skill key={name} name={name} />)}</ul>
+      <h4 className="mt-6 font-bold">Works together with</h4>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {architectures.map((a, i) => linked(a.id) && (
+          <button key={a.id} type="button" onClick={() => onPick({ flow: i })} className={`min-h-[44px] rounded-full border-2 px-4 font-bold ${t.accent}`} style={{ borderColor: a.color }}>
+            {a.title}<span className="sr-only"> details</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+};
+
+const Skills = ({ darkMode }) => [languages, ...aiSkills, ...layers, ...extras].map((group) => (
+  <div key={group.title} className="mt-7">
+    <h3 className="border-l-8 pl-3 text-xl font-bold" style={{ borderLeftColor: group.color }}>{group.title}</h3>
+    {group.text && <p className={`mt-1 ${tone(darkMode).muted}`}>{group.text}</p>}
+    <ul className="mt-3 flex flex-wrap gap-2">{group.skills.map((name) => <Skill key={name} name={name} />)}</ul>
+  </div>
+));
+
+const AiSection = ({ darkMode, pick, onPick }) => {
+  const t = tone(darkMode);
+  const tab = pick?.tab || 'flows';
+  return (
+    <section id="ai" className="py-24">
+      <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">AI Lab</h2>
+      <p className={`mt-2 text-lg ${t.muted}`}>How AI systems work, how they connect, and every tool I use.</p>
+      <div className={`mt-4 grid grid-cols-3 gap-1 rounded-full p-1 ${darkMode ? 'bg-ink-muted/20' : 'bg-paper-surface'}`}>
+        {tabs.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => onPick({ tab: id })}
+            className={`min-h-[44px] rounded-full px-2 text-sm font-bold ${tab === id ? 'bg-gblue-strong text-white' : ''}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'flows' && <Flows darkMode={darkMode} current={pick?.flow || 0} onPick={onPick} />}
+      {tab === 'skills' && <Skills darkMode={darkMode} />}
+      {tab === 'blogs' && <BlogsSection darkMode={darkMode} />}
     </section>
   );
 };

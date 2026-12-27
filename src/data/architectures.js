@@ -1,0 +1,21 @@
+// The AI systems shown on the screens of the AI Lab. `links` are the ones each works with.
+export const architectures = [
+  { id: 'agent', title: 'AI agent', color: '#4285F4', text: 'A model that plans, uses tools and checks its own work until the goal is met.',
+    steps: [['Goal', 'The user says what they need.'], ['Plan', 'The model splits it into small steps.'], ['Use tool', 'It calls search, code or an API.'], ['Read result', 'The result goes back into the context.'], ['Check', 'Not done yet? Plan the next step.'], ['Answer', 'It replies, or asks a person to approve.']],
+    tools: ['LangGraph', 'Claude Agent SDK', 'OpenAI Agents SDK', 'Tool calling'], links: ['mcp', 'rag', 'multi'] },
+  { id: 'rag', title: 'RAG', color: '#EA4335', text: 'Answers from your own documents, with the source next to each answer.',
+    steps: [['Documents', 'Files and pages are cleaned and split into chunks.'], ['Embed', 'Each chunk becomes a vector.'], ['Store', 'Vectors go into a vector database.'], ['Retrieve', 'A question finds chunks by meaning and by keyword.'], ['Rerank', 'The best chunks move to the top.'], ['Answer', 'The model answers from them and names the source.']],
+    tools: ['LlamaIndex', 'pgvector', 'Pinecone', 'Qdrant'], links: ['agent', 'evals'] },
+  { id: 'multi', title: 'Multi-agent', color: '#FBBC04', text: 'A team of small agents. Each has one job, one leads.',
+    steps: [['Request', 'One task comes in.'], ['Supervisor', 'It decides which agent does what.'], ['Research', 'One agent collects the facts.'], ['Build', 'Another writes the code or text.'], ['Review', 'A third looks for mistakes.'], ['Deliver', 'The supervisor joins the parts.']],
+    tools: ['LangGraph', 'CrewAI', 'Autogen', 'N8N'], links: ['agent', 'mcp', 'evals'] },
+  { id: 'mcp', title: 'MCP tools', color: '#34A853', text: 'One standard way to connect AI to apps, files and databases.',
+    steps: [['AI app', 'The chat or agent the person uses.'], ['MCP client', 'It asks each server which tools it has.'], ['Choose', 'The model picks a tool and its input.'], ['MCP server', 'The server runs it with limited rights.'], ['Your data', 'A database, file or API is read or changed.'], ['Result', 'It goes back to the model.']],
+    tools: ['MCP', 'Claude Code', 'Python', 'TypeScript'], links: ['agent', 'multi'] },
+  { id: 'tuning', title: 'Fine-tuning', color: '#4285F4', text: 'Teach a model your style or format when a prompt is not enough.',
+    steps: [['Examples', 'Good inputs and outputs are collected.'], ['Clean', 'Private data and mistakes come out.'], ['Train', 'LoRA trains a small add-on, not the whole model.'], ['Compare', 'The new model is tested against the old one.'], ['Deploy', 'It runs behind an API.'], ['Watch', 'New mistakes become new examples.']],
+    tools: ['Hugging Face', 'Fine-tuning (LoRA)', 'Ollama', 'Python'], links: ['evals', 'rag'] },
+  { id: 'evals', title: 'Evals and safety', color: '#EA4335', text: 'Proof that the AI works, and an alarm when it stops.',
+    steps: [['Input check', 'Prompt injection and private data are caught.'], ['Model', 'The model or agent does the work.'], ['Output check', 'Format, facts and safety are checked.'], ['Trace', 'Each step, its cost and time are saved.'], ['Score', 'Test questions give a score for each version.'], ['Improve', 'A worse score stops the release.']],
+    tools: ['LangSmith', 'Langfuse', 'Ragas', 'Guardrails'], links: ['rag', 'tuning', 'agent'] },
+];

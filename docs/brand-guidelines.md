@@ -14,15 +14,21 @@ Light theme is the default; the dark toggle stays.
 
 Neutrals: page #FFFFFF, surface #F8F9FA, border #DADCE0, text #202124, muted #5F6368.
 
-- Every room takes one of the four colors, in the order blue, red, yellow, green.
-- Tints fill large areas (backgrounds, panels, cabin floors and glass). Main colors are for edges, signs, buttons and robots.
+- Rooms: Team blue, Contact green, Project Lab yellow, AI Lab red. About me (the entrance) is neutral.
+- Tints fill large areas (backgrounds, panels, floors and walls). Main colors are for edges, signs, buttons and robots.
 - No yellow or light-main-color text on white.
 
 ## Type
 Google Sans 400, 500, 700. Pill buttons.
 
+## Team
+The agent team is **Team**. Members keep their product names (Claude, Codex, Antigravity, Perplexity, Meta Muse, Grok), shown as robots without logos, with the line "AI tools I work with".
+
+## Skills
+Every skill in the AI Lab shows its technology logo on a white tile; without a logo it shows its first letter.
+
 ## Voice
 First person, plain, proof over hype.
 
 ## Never
-AI tool logos, partnership claims, invented numbers.
+Logos on the team robots, partnership claims, invented numbers.

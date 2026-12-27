@@ -1,4 +1,15 @@
+// Optional story fields shown in the side panel: problem, idea, plan, built, result.
 export const projects = [
+    {
+      title: "3D AI Office (this site)",
+      category: "AI/ML",
+      tech: ["React", "Three.js", "Blender", "Claude Code"],
+      description: "A portfolio you walk through, with a desk for each AI agent",
+      idea: "Show how I work with AI agents as a software company a visitor can walk through.",
+      plan: "Design first, then rooms and content, project stories, 3D cabins and click to walk.",
+      built: "One scrolling React page over a Blender office rendered with Three.js, with light and dark themes.",
+      color: '#4285F4'
+    },
     {
       title: "AI Content Generator",
       category: "AI/ML",
@@ -46,5 +57,21 @@ export const projects = [
       description: "Multi-platform tour booking management tool",
       link: "https://citysightseeingtoronto.com/",
       color: '#34A853'
+    },
+    {
+      title: "Education and LMS platform",
+      category: "Full-Stack",
+      tech: ["WordPress", "LearnDash"],
+      description: "Online learning management system with custom integrations",
+      link: "https://www.embark.ca/",
+      color: '#EA4335'
+    },
+    {
+      title: "Beauty and cosmetics store",
+      category: "Full-Stack",
+      tech: ["Shopify", "Liquid"],
+      description: "Online store with a custom theme and apps",
+      link: "https://www.momilash.ca/",
+      color: '#FBBC04'
     },
 ];

@@ -1,5 +1,7 @@
 # Design: Virtual AI Office
 
+> **Changed on 2026-12-26:** the office now has five stops: About me (always first), Team, Contact, Project Lab, AI Lab. Visitors walk between them through a hallway; details open in a side panel (a bottom sheet on phones), not in a popup. The room list lives in `src/office/path.js`. The text below is the first version.
+
 ## Intent
 Get Vivek hired as a Full Stack AI Developer. The site is a 3D software company: Vivek is the manager, AI agents are the employees. A recruiter reaches any person or project in one click.
 

@@ -1,25 +1,24 @@
-const steps = ['Question', 'Retrieve', 'Reason', 'Use tools', 'Check', 'Answer'];
-const colors = ['#4285F4', '#EA4335', '#FBBC04', '#34A853'];
-const point = (i) => [i % 2 ? 290 : 90, 40 + i * 70];
-const path = `M ${steps.map((_, i) => point(i).join(' ')).join(' L ')}`;
+const point = (i) => [i % 2 ? 290 : 90, 40 + i * 62];
 
-// The agent loop as a signal travelling through its steps.
-const AgentFlow = () => {
+// One AI architecture as a signal travelling through its steps.
+const AgentFlow = ({ title, steps, color }) => {
   const moving = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const names = steps.map(([name]) => name);
+  const path = `M ${names.map((_, i) => point(i).join(' ')).join(' L ')}`;
   return (
-    <svg viewBox="0 0 380 430" className="mx-auto w-full max-w-sm" role="img" aria-label={`How an AI agent answers: ${steps.join(', ')}`}>
-      <path d={path} fill="none" stroke="#9AA0A6" strokeWidth="2" strokeDasharray="6 8" className="flow-line" />
-      {steps.map((step, i) => {
+    <svg viewBox="0 0 380 390" className="mx-auto w-full max-w-sm" role="img" aria-label={`${title}: ${names.join(', ')}`}>
+      <path d={path} fill="none" stroke={color} strokeWidth="3" strokeDasharray="6 8" className="flow-line" />
+      {names.map((name, i) => {
         const [x, y] = point(i);
         return (
-          <g key={step}>
-            <rect x={x - 72} y={y - 24} width="144" height="48" rx="24" fill={colors[i % 4]} />
-            <text x={x} y={y + 5} textAnchor="middle" fontSize="16" fontWeight="700" fill={i % 4 === 2 ? '#202124' : '#FFFFFF'}>{step}</text>
+          <g key={name}>
+            <rect x={x - 76} y={y - 23} width="152" height="46" rx="23" fill="#FFFFFF" stroke={color} strokeWidth="3" />
+            <text x={x} y={y + 5} textAnchor="middle" fontSize="16" fontWeight="700" fill="#202124">{i + 1}. {name}</text>
           </g>
         );
       })}
       {moving && (
-        <circle r="9" fill="#FFFFFF" stroke="#1A73E8" strokeWidth="4">
+        <circle key={title} r="9" fill={color} stroke="#FFFFFF" strokeWidth="3">
           <animateMotion dur="6s" repeatCount="indefinite" path={path} />
         </circle>
       )}

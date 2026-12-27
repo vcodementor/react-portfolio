@@ -40,7 +40,7 @@ const BlogsSection = ({ darkMode }) => {
           <a className={`underline ${t.accent}`} href="https://medium.com/@vcodementor" target="_blank" rel="noopener noreferrer">Read them on Medium.</a>
         </p>
       )}
-      <div className="mt-12 grid gap-6 sm:grid-cols-2">
+      <div className="mt-6 grid gap-5">
         {blogs.slice(0, 6).map((blog, i) => (
           <Reveal key={blog.link + i} delay={(i % 3) * 90}>
             <a href={blog.link} target="_blank" rel="noopener noreferrer" className={`${t.panel} group flex h-full flex-col overflow-hidden`}>
