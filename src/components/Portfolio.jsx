@@ -1,43 +1,76 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Theme } from "@astryxdesign/core/theme";
+import { googleTheme } from "../theme/google";
+import { currentRoom, rooms } from "../office/path";
 import useGlobalState from "../redux/useGlobalState";
-import BlogsSection from "./BlogsSection";
-import ContactSection from "./ContactSection";
-import HomeSection from "./HomeSection";
-import ProjectsSection from "./ProjectsSection";
+import OfficeScene from "../office/OfficeScene";
 import Navigation from "./Navigation";
-import ThreeBackground from "./ThreeBackground";
+import SidePanel from "./SidePanel";
 import Footer from "./Footer";
+import Room from "./Room";
 
 const Portfolio = () => {
   const [state, dispatch] = useGlobalState();
+  const dark = state.darkMode;
+  // the classic page shows until the 3D office has loaded, and stays if it cannot
+  const [immersive, setImmersive] = useState(false);
+  const [here, setHere] = useState(0);
+  const [panel, setPanel] = useState(true);
+  const [pick, setPick] = useState(null); // one project, agent, AI system or tab
+  const roomAtLoad = useRef(0);
+  const [id, name] = rooms[here];
 
-  const renderSection = () => {
-    switch (state.activeSection) {
-      case 'home':
-        return <HomeSection darkMode={state.darkMode} dispatch={dispatch} />;
-      case 'projects':
-        return <ProjectsSection darkMode={state.darkMode} />;
-      case 'blogs':
-        return <BlogsSection darkMode={state.darkMode} />;
-      case 'contact':
-        return <ContactSection darkMode={state.darkMode} />;
-      default:
-        return <HomeSection darkMode={state.darkMode} />;
-    }
+  // every visit starts at the introduction, also after a reload in another room
+  useLayoutEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+  useEffect(() => {
+    const onScroll = () => setHere(currentRoom());
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [immersive]);
+  useEffect(() => setPick(null), [here]);
+
+  const enterOffice = () => {
+    roomAtLoad.current = window.scrollY > 0 ? currentRoom() : 0;
+    setImmersive(true);
+  };
+  // stay in the same room when the page turns into the office
+  useLayoutEffect(() => {
+    if (immersive && roomAtLoad.current) document.getElementById(rooms[roomAtLoad.current][0])?.scrollIntoView({ behavior: 'instant' });
+  }, [immersive]);
+
+  const openDetails = (next) => {
+    setPick(next);
+    setPanel(true);
   };
 
   return (
-    <div className={`min-h-screen transition-all duration-500 ${
-      state.darkMode 
-        ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-black text-white' 
-        : 'bg-gradient-to-br from-gray-50 via-white to-gray-100 text-gray-900'
-    }`}>
-      <ThreeBackground darkMode={state.darkMode} />
-      <Navigation state={state} dispatch={dispatch} />
-      <main className="relative z-10">
-        {renderSection()}
-      </main>
-      <Footer state={state} />
-    </div>
+    <Theme theme={googleTheme} mode={dark ? 'dark' : 'light'}>
+      <div className={`relative isolate font-sans min-h-screen overflow-x-clip transition-colors duration-500 ${
+        dark ? 'bg-ink text-ink-text' : 'bg-paper text-ink'
+      }`}>
+        <OfficeScene darkMode={dark} panelOpen={immersive && panel} onReady={enterOffice} onPick={openDetails} />
+        <Navigation state={state} dispatch={dispatch} here={id} />
+        {immersive ? (
+          <>
+            {/* empty: they only give the walk its length */}
+            <main>{rooms.map(([room, label]) => <section key={room} id={room} aria-label={label} className="h-[160vh]" />)}</main>
+            <SidePanel id={id} name={name} open={panel} onToggle={() => setPanel(!panel)} darkMode={dark} pick={pick} onPick={setPick} />
+          </>
+        ) : (
+          <>
+            <main className="mx-auto max-w-3xl px-5 sm:px-8">
+              {rooms.map(([room]) => <Room key={room} id={room} darkMode={dark} pick={pick} onPick={setPick} />)}
+            </main>
+            <Footer darkMode={dark} />
+          </>
+        )}
+      </div>
+    </Theme>
   );
 };
 

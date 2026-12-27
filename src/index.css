@@ -1,14 +1,106 @@
-@import 'tailwindcss/base';
-@import 'tailwindcss/components';
-@import 'tailwindcss/utilities';
-/* @import url("https://fonts.googleapis.com/css2?family=roboto&display=swap"); */
+/* Preflight goes in the lowest layer, otherwise it overrides Astryx component styles. */
+@layer tw-preflight, reset, astryx-base, astryx-theme;
 
-body {
-  /* font-family: "VT323",
-  monospace; */
+@layer tw-preflight {
+  @tailwind base;
+}
+@tailwind components;
+@tailwind utilities;
+
+/* so buttons and headings use the site font, not the component library's */
+body, button, h1, h2, h3, h4 {
+  font-family: 'Google Sans', Inter, system-ui, sans-serif;
 }
 
-.cusotm-swipe{
-  height: auto !important;
+section[id] {
+  scroll-margin-top: 4rem;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .reveal {
+    opacity: 0;
+    transform: perspective(900px) translateY(48px) rotateX(10deg);
+    transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  .reveal-in {
+    opacity: 1;
+    transform: none;
+  }
+  .pop > li {
+    opacity: 0;
+  }
+  .reveal-in .pop > li {
+    animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) forwards;
+  }
+  .pop > li:nth-child(2n) { animation-delay: 0.12s !important; }
+  .pop > li:nth-child(3n) { animation-delay: 0.24s !important; }
+  .pop > li:nth-child(5n) { animation-delay: 0.36s !important; }
+  .typing {
+    display: inline-block;
+    white-space: nowrap;
+    border-right: 3px solid currentColor;
+    animation: typing 0.9s steps(26) both, caret 0.7s step-end infinite;
+  }
+  .flow-line {
+    animation: flow 1s linear infinite;
+  }
+  .rise {
+    animation: rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  }
+}
+
+/* Google colour bar that fills as you walk through the office */
+@supports (animation-timeline: scroll()) {
+  .progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 4px;
+    transform-origin: left;
+    background: linear-gradient(90deg, #4285f4 25%, #ea4335 0 50%, #fbbc04 0 75%, #34a853 0);
+    animation: progress linear;
+    animation-timeline: scroll();
+  }
+}
+
+@keyframes progress { from { transform: scaleX(0); } }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes typing { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
+@keyframes caret { 50% { border-color: transparent; } }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+/* phone: the menu sits on the bottom edge, everything else clears it and the home indicator */
+.menu-bar {
+  padding-bottom: calc(0.375rem + env(safe-area-inset-bottom));
+}
+.above-menu {
+  bottom: calc(4rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .menu-bar { padding-bottom: 0; }
+  .above-menu { bottom: 1rem; }
+}
+main > section { padding-inline: 0; }
+footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+
+/* the same sections, fitted to a narrow panel */
+.side-panel section {
+  min-height: 0;
+  padding-block: 0.75rem 1.5rem;
+}
+.side-panel h1 { font-size: 2.25rem; }
+.side-panel h2 { font-size: 1.75rem; }
+.side-panel [data-layer] {
+  min-height: 0;
+  margin-top: 1.25rem;
+}

@@ -1,97 +1,56 @@
-import { Menu, X, Sun, Moon, Home, Briefcase, BookOpen, Mail} from 'lucide-react';
+import { BrainCircuit, FolderKanban, Mail, Moon, Sun, UserRound, Users } from 'lucide-react';
+import { tone } from './ui';
 
-const Navigation = ({ state, dispatch }) => {
-  const navItems = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'projects', label: 'Projects', icon: Briefcase },
-    { id: 'blogs', label: 'Blogs', icon: BookOpen },
-    { id: 'contact', label: 'Contact', icon: Mail },
-  ];
+const links = [
+  ['home', 'About me', UserRound],
+  ['team', 'Team', Users],
+  ['contact', 'Contact', Mail],
+  ['projects', 'Project Lab', FolderKanban],
+  ['ai', 'AI Lab', BrainCircuit],
+];
+
+// Five places to go: a top bar on a computer, thumb-sized tabs at the bottom of a phone.
+const Navigation = ({ state, dispatch, here }) => {
+  const t = tone(state.darkMode);
+  const skin = state.darkMode ? 'bg-ink/90' : 'bg-paper/90';
+  const active = state.darkMode ? 'bg-ink-muted/25 text-gblue-soft' : 'bg-gblue/10 text-gblue-strong';
 
   return (
-    <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-      state.darkMode ? 'bg-gray-900/90 border-cyan-500/20' : 'bg-white/90 border-indigo-200'
-    } backdrop-blur-md border-b`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <div className={`text-2xl font-bold ${state.darkMode ? 'text-cyan-400' : 'text-indigo-600'}`}>
-            Vcode<span className={state.darkMode ? 'text-green-400' : 'text-purple-600'}>Mentor</span>
-          </div>
-
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex space-x-8">
-            {navItems.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => dispatch({ type: 'SET_ACTIVE_SECTION', payload: id })}
-                className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-all duration-300 ${
-                  state.activeSection === id
-                    ? state.darkMode
-                      ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                      : 'bg-indigo-100 text-indigo-600 border border-indigo-200'
-                    : state.darkMode
-                      ? 'text-gray-300 hover:text-cyan-400 hover:bg-gray-800/50'
-                      : 'text-gray-600 hover:text-indigo-600 hover:bg-gray-100/50'
-                }`}
-              >
-                <Icon size={18} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Theme Toggle & Mobile Menu */}
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => dispatch({ type: 'TOGGLE_THEME' })}
-              className={`p-2 rounded-lg transition-all duration-300 ${
-                state.darkMode
-                  ? 'bg-gray-800 text-yellow-400 hover:bg-gray-700'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {state.darkMode ? <Sun size={20} /> : <Moon size={20} />}
-            </button>
-
-            <button
-              onClick={() => dispatch({ type: 'TOGGLE_MENU' })}
-              className={`md:hidden p-2 rounded-lg ${
-                state.darkMode ? 'text-gray-300' : 'text-gray-600'
-              }`}
-            >
-              {state.isMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
+    <>
+      <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${skin}`}>
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-8 lg:h-16">
+          <a href="#home" className="flex min-h-[44px] items-center gap-2 text-lg font-bold">
+            <span aria-hidden="true" className="flex gap-0.5">
+              {['bg-gblue', 'bg-gred', 'bg-gyellow', 'bg-ggreen'].map((c) => (
+                <span key={c} className={`h-4 w-1.5 rounded-full ${c}`} />
+              ))}
+            </span>
+            Vivek Patel
+          </a>
+          <button
+            type="button"
+            aria-label={state.darkMode ? 'Use light theme' : 'Use dark theme'}
+            onClick={() => dispatch({ type: 'TOGGLE_THEME' })}
+            className={`grid h-11 w-11 place-items-center rounded-full ${t.accent}`}
+          >
+            {state.darkMode ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
         </div>
-
-        {/* Mobile Navigation */}
-        {state.isMenuOpen && (
-          <div className={`md:hidden py-4 ${state.darkMode ? 'border-gray-700' : 'border-gray-200'} border-t`}>
-            {navItems.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => {
-                  dispatch({ type: 'SET_ACTIVE_SECTION', payload: id });
-                  dispatch({ type: 'TOGGLE_MENU' });
-                }}
-                className={`flex items-center space-x-3 w-full px-4 py-3 rounded-lg transition-all duration-300 ${
-                  state.activeSection === id
-                    ? state.darkMode
-                      ? 'bg-cyan-500/20 text-cyan-400'
-                      : 'bg-indigo-100 text-indigo-600'
-                    : state.darkMode
-                      ? 'text-gray-300 hover:bg-gray-800/50'
-                      : 'text-gray-600 hover:bg-gray-100/50'
-                }`}
-              >
-                <Icon size={20} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </nav>
+      </header>
+      <nav aria-label="Rooms" className={`menu-bar fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 gap-1 px-1.5 pt-1.5 backdrop-blur-md lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-2.5 lg:flex lg:-translate-x-1/2 lg:bg-transparent lg:p-0 lg:backdrop-blur-none ${skin}`}>
+        {links.map(([id, label, Icon]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            aria-current={here === id ? 'location' : undefined}
+            className={`flex min-h-[48px] flex-col items-center justify-center rounded-2xl px-0.5 text-xs font-medium lg:min-h-[44px] lg:flex-row lg:gap-2 lg:rounded-full lg:px-5 lg:text-sm ${here === id ? active : ''}`}
+          >
+            <Icon aria-hidden="true" size={20} />
+            {label}
+          </a>
+        ))}
+      </nav>
+    </>
   );
 };
 
