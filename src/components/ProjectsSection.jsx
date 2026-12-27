@@ -5,7 +5,7 @@ import Reveal from '../hooks/Reveal';
 import { tone } from './ui';
 
 const ProjectsSection = ({ darkMode }) => {
-  const t = tone(darkMode);
+  const t = tone(darkMode, 'yellow');
   return (
     <section id="projects" className="py-24">
       <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Things I have shipped</h2>

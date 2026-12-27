@@ -1,19 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { rooms, stationAt, roomTops } from '../office/path';
+import { team } from '../data/team';
 
-// Floor plan: shows which room you are in and jumps between rooms.
+// Office directory: shows which room you are in and jumps between rooms.
 const guide = {
-  home: 'Hi, I am your guide. Scroll to walk in.',
+  home: 'Welcome. Scroll to walk in, or pick a room.',
+  contact: 'The manager is in. Say hello.',
   ai: 'This is where the agents are built.',
   stack: 'Servers for everything around the model.',
-  projects: 'Six projects, live on the wall.',
+  projects: 'Click a project to read its story.',
   reviews: 'Take a seat. Clients talk here.',
   blogs: 'Writing, on the shelf.',
-  contact: 'Say hello at the desk.',
+  ...Object.fromEntries(team.map((m) => [m.id, `${m.name}: ${m.role}.`])),
 };
 
 const RoomMap = ({ darkMode }) => {
   const [here, setHere] = useState(0);
+  const menu = useRef(null);
 
   useEffect(() => {
     const onScroll = () =>
@@ -28,20 +31,22 @@ const RoomMap = ({ darkMode }) => {
       <p key={here} className={`rise rounded-2xl rounded-br-sm px-4 py-2 text-sm ${darkMode ? 'bg-gblue-soft text-ink' : 'bg-gblue-strong text-white'}`}>
         {guide[rooms[here]?.[0]]}
       </p>
-    <div className={`flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium backdrop-blur-md ${
-      darkMode ? 'bg-ink-surface/90' : 'bg-paper/90 shadow-lg'
-    }`}>
-      <span className="min-w-[8rem]">{rooms[here]?.[1]}</span>
-      {rooms.map(([id, name], i) => (
-        <a
-          key={id}
-          href={`#${id}`}
-          aria-label={name}
-          aria-current={i === here ? 'location' : undefined}
-          className={`h-3 rounded-full transition-all ${i === here ? 'w-8 bg-gblue-strong' : 'w-3 bg-paper-muted/40'}`}
-        />
-      ))}
-    </div>
+      <details ref={menu} className={`rounded-3xl text-sm font-medium backdrop-blur-md ${darkMode ? 'bg-ink-surface/95' : 'bg-paper/95 shadow-lg'}`}>
+        <summary className="min-w-[12rem] cursor-pointer px-5 py-3">{rooms[here]?.[1]}</summary>
+        <div className="flex max-h-[60vh] flex-col overflow-y-auto px-2 pb-2">
+          {rooms.map(([id, name], i) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              onClick={() => { menu.current.open = false; }}
+              aria-current={i === here ? 'location' : undefined}
+              className={`rounded-full px-3 py-2 ${i === here ? 'bg-gblue-strong text-white' : 'hover:bg-gblue/10'}`}
+            >
+              {name}
+            </a>
+          ))}
+        </div>
+      </details>
     </div>
   );
 };

@@ -3,7 +3,7 @@ import Reveal from '../hooks/Reveal';
 import { tone } from './ui';
 
 const StackSection = ({ darkMode }) => {
-  const t = tone(darkMode);
+  const t = tone(darkMode, 'green');
   return (
     <section id="stack" className="py-24">
       <h2 className="max-w-md text-4xl font-bold tracking-tight sm:text-5xl">One developer, the whole stack</h2>

@@ -1,12 +1,12 @@
 import { Menu, X, Sun, Moon } from 'lucide-react';
 import { tone } from './ui';
+import { rooms } from '../office/path';
 
 const links = [
-  ['ai', 'AI lab'],
-  ['stack', 'My stack'],
+  ['ai', 'AI Lab'],
   ['projects', 'Projects'],
+  ['perplexity', 'Team'],
   ['blogs', 'Blogs'],
-  ['contact', 'Contact'],
 ];
 
 const Navigation = ({ state, dispatch }) => {
@@ -30,6 +30,7 @@ const Navigation = ({ state, dispatch }) => {
           {links.map(([id, label]) => (
             <a key={id} href={`#${id}`} className={item}>{label}</a>
           ))}
+          <a href="#contact" className="rounded-full bg-gblue-strong px-4 py-2 text-sm font-bold text-white">Meet the manager</a>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -50,8 +51,8 @@ const Navigation = ({ state, dispatch }) => {
         </div>
       </div>
       {state.isMenuOpen && (
-        <div className="flex flex-col px-5 pb-4 md:hidden">
-          {links.map(([id, label]) => (
+        <div className="flex max-h-[70vh] flex-col overflow-y-auto px-5 pb-4 md:hidden">
+          {rooms.map(([id, label]) => (
             <a key={id} href={`#${id}`} onClick={() => dispatch({ type: 'CLOSE_MENU' })} className={`${item} py-3`}>{label}</a>
           ))}
         </div>

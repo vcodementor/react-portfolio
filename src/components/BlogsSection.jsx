@@ -8,7 +8,7 @@ import { tone } from './ui';
 const BlogsSection = ({ darkMode }) => {
   const [blogs, setBlogs] = useState([]);
   const [failed, setFailed] = useState(false);
-  const t = tone(darkMode);
+  const t = tone(darkMode, 'green');
 
   useEffect(() => {
     const fetchMediumFeed = async () => {

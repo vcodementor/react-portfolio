@@ -1,30 +1,19 @@
 import { tone } from './ui';
 import Reveal from '../hooks/Reveal';
 
+// Same wording as the testimonials in assets/file/Data.jsx.
 const reviews = [
-  {
-    name: "Harshad Patel",
-    company: "Appinitial Technologies",
-    role: "Project Manager",
-    content: "Exceptional work on our e-commerce platform. The integration with AI recommendations increased our sales by 40%."
-  },
-  {
-    name: "Mike Yoo",
-    company: "RBC",
-    role: "Project Managment",
-    content: "Outstanding Investment management system. The investment related features are exactly what we needed."
-  },
-  {
-    name: "Chris",
-    company: "Full Stack resources",
-    role: "Project Manager",
-    content: "The 360 view integration transformed our property listings. Highly recommended!"
-  }
+  { name: 'Harshad Patel', company: 'Appinitial Technologies', role: 'Project Manager',
+    content: 'Vivek is a hardworking and detail-oriented software developer who consistently delivers high-quality work. His ability to collaborate effectively with team members and communicate technical concepts clearly is a valuable asset.' },
+  { name: 'Chris', company: 'Full Stack Resources', role: 'Project Manager',
+    content: 'I had the pleasure of working with Vivek on a complex web development project, and I was impressed with their ability to handle multiple tasks while maintaining the highest level of quality.' },
+  { name: 'Seema', company: 'Auroramarine', role: 'Project Manager',
+    content: 'Vivek is an exceptional developer and a joy to work with. His passion for programming and problem-solving is unmatched.' },
 ];
 const colors = ['bg-gblue-strong', 'bg-gred', 'bg-ggreen'];
 
 const ReviewsSection = ({ darkMode }) => {
-  const t = tone(darkMode);
+  const t = tone(darkMode, 'yellow');
   return (
     <section id="reviews" className="py-24">
       <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">What clients say</h2>

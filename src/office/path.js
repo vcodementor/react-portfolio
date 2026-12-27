@@ -1,13 +1,16 @@
+import { team } from '../data/team';
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export const rooms = [
-  ['home', 'Developer desk'],
-  ['ai', 'AI lab'],
+  ['home', 'Lobby'],
+  ['contact', 'Manager: Vivek'],
+  ['ai', 'AI Lab'],
   ['stack', 'Server room'],
   ['projects', 'Project wall'],
+  ...team.map((m) => [m.id, m.name]),
   ['reviews', 'Lounge'],
   ['blogs', 'Library'],
-  ['contact', 'Reception'],
 ];
 
 // Fractional room index for a scroll position. `tops` are section offsets in page order.

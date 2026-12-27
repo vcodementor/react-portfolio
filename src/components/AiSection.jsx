@@ -5,7 +5,7 @@ import Reveal from '../hooks/Reveal';
 import { tone } from './ui';
 
 const AiSection = ({ darkMode }) => {
-  const t = tone(darkMode);
+  const t = tone(darkMode, 'red');
   return (
     <section id="ai" className="py-24">
       <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">AI engineering</h2>

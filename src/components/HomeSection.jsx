@@ -23,6 +23,7 @@ const HomeSection = ({ darkMode }) => {
           <span className="h-2.5 w-2.5 rounded-full bg-ggreen" />
           Vivek Patel, available for hire
         </p>
+        <p className={`rise mb-3 text-lg font-bold ${t.accent}`}>One developer. A team of AI agents.</p>
         <h1 className="rise text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl" style={{ animationDelay: '80ms' }}>
           Full Stack AI Developer
         </h1>
@@ -30,12 +31,12 @@ const HomeSection = ({ darkMode }) => {
           <span key={current} className="typing">{skills[current]}</span>
         </p>
         <p className={`rise max-w-md text-lg leading-relaxed ${t.muted}`} style={{ animationDelay: '240ms' }}>
-          AI engineer and full stack developer. I build agents and retrieval systems, test that they work,
-          and ship the web, mobile and cloud software around them.
+          Welcome to my virtual AI office. I am the manager, AI agents are my team. I build agents and
+          retrieval systems, test that they work, and ship the web, mobile and cloud software around them.
         </p>
         <div className="rise mt-7 flex flex-wrap gap-3" style={{ animationDelay: '320ms' }}>
-          <Button label="View My Work" variant="primary" className="h-auto rounded-full px-7 py-3.5 font-bold" onClick={() => go('projects')} />
-          <Button label="Get In Touch" variant="secondary" className="h-auto rounded-full px-7 py-3.5 font-bold" onClick={() => go('contact')} />
+          <Button label="Meet the manager" variant="primary" className="h-auto rounded-full px-7 py-3.5 font-bold" onClick={() => go('contact')} />
+          <Button label="See the work" variant="secondary" className="h-auto rounded-full px-7 py-3.5 font-bold" onClick={() => go('projects')} />
         </div>
         <Socials darkMode={darkMode} className="rise mt-7" />
       </div>
