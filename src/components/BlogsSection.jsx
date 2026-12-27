@@ -41,7 +41,7 @@ const BlogsSection = ({ darkMode }) => {
         </p>
       )}
       <div className="mt-6 grid gap-5">
-        {blogs.slice(0, 6).map((blog, i) => (
+        {blogs.map((blog, i) => (
           <Reveal key={blog.link + i} delay={(i % 3) * 90}>
             <a href={blog.link} target="_blank" rel="noopener noreferrer" className={`${t.panel} group flex h-full flex-col overflow-hidden`}>
               {blog.image && <img src={blog.image} alt="" loading="lazy" className="h-40 w-full object-cover" />}
@@ -58,6 +58,9 @@ const BlogsSection = ({ darkMode }) => {
           </Reveal>
         ))}
       </div>
+      {blogs.length > 0 && ( // the feed only carries the newest posts
+        <p className="mt-6"><a className={`font-bold underline ${t.accent}`} href="https://medium.com/@vcodementor" target="_blank" rel="noopener noreferrer">All posts on Medium</a></p>
+      )}
     </section>
   );
 };

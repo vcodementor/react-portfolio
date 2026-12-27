@@ -1,12 +1,12 @@
 import { architectures } from '../data/architectures';
-import { aiSkills } from '../data/ai';
+import { aiSkills, trending } from '../data/ai';
 import { languages, layers, extras } from '../data/stack';
 import AgentFlow from './AgentFlow';
 import BlogsSection from './BlogsSection';
 import Skill from './Skill';
 import { tone } from './ui';
 
-const tabs = [['flows', 'AI systems'], ['skills', 'All skills'], ['blogs', 'Blogs']];
+const tabs = [['skills', 'All skills'], ['flows', 'AI systems'], ['blogs', 'Blogs']];
 // around the middle of the map, in percent
 const spots = [[20, 14], [80, 14], [16, 50], [84, 50], [20, 86], [80, 86]];
 
@@ -55,21 +55,57 @@ const Flows = ({ darkMode, current, onPick }) => {
 };
 
 const Skills = ({ darkMode }) => [languages, ...aiSkills, ...layers, ...extras].map((group) => (
-  <div key={group.title} className="mt-7">
+  <div key={group.title} className="mt-4 rounded-3xl border-2 p-4" style={{ borderColor: group.color, backgroundColor: `${group.color}14` }}>
     <h3 className="border-l-8 pl-3 text-xl font-bold" style={{ borderLeftColor: group.color }}>{group.title}</h3>
     {group.text && <p className={`mt-1 ${tone(darkMode).muted}`}>{group.text}</p>}
     <ul className="mt-3 flex flex-wrap gap-2">{group.skills.map((name) => <Skill key={name} name={name} />)}</ul>
   </div>
 ));
 
+const Concept = ({ darkMode, at, onPick }) => {
+  const t = tone(darkMode);
+  const [name, text, color, points] = trending[at];
+  return (
+    <article className="mt-5">
+      <button type="button" onClick={() => onPick(null)} className={`min-h-[44px] font-bold ${t.accent}`}>← All concepts</button>
+      <h3 className="mt-2 border-l-8 pl-4 text-2xl font-bold" style={{ borderLeftColor: color }}>{name}</h3>
+      <p className="mt-3 text-lg">{text}</p>
+      <h4 className="mt-5 font-bold">In practice</h4>
+      <ul className={`mt-2 list-disc space-y-2 pl-5 ${t.muted}`}>{points.map((point) => <li key={point}>{point}</li>)}</ul>
+      <button type="button" onClick={() => onPick({ concept: (at + 1) % trending.length })}
+        className="mt-6 min-h-[44px] rounded-full border-2 px-4 font-bold" style={{ borderColor: color }}>
+        Next: {trending[(at + 1) % trending.length][0]}
+      </button>
+    </article>
+  );
+};
+
 const AiSection = ({ darkMode, pick, onPick }) => {
   const t = tone(darkMode);
-  const tab = pick?.tab || 'flows';
+  const concept = pick?.concept;
+  const tab = pick?.tab || (pick?.flow === undefined ? 'skills' : 'flows'); // a wall screen picks a flow
   return (
     <section id="ai" className="py-24">
-      <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">AI Lab</h2>
+      <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">AI Skills</h2>
       <p className={`mt-2 text-lg ${t.muted}`}>How AI systems work, how they connect, and every tool I use.</p>
-      <div className={`mt-4 grid grid-cols-3 gap-1 rounded-full p-1 ${darkMode ? 'bg-ink-muted/20' : 'bg-paper-surface'}`}>
+      {concept !== undefined ? <Concept darkMode={darkMode} at={concept} onPick={onPick} /> : (
+        <>
+      {tab === 'skills' && (
+        <>
+          <h3 className="mt-5 text-xl font-bold">Trending now</h3>
+          <ul className="mt-3 grid grid-cols-2 gap-2">
+            {trending.map(([name, , color], i) => (
+              <li key={name} style={{ animationDelay: `${i * 80}ms` }} className="skill-chip">
+                <button type="button" onClick={() => onPick({ concept: i })} style={{ borderColor: color }}
+                  className="min-h-[44px] w-full rounded-2xl border-2 bg-paper px-3 py-2 text-left font-bold text-ink shadow-md">
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className={`mt-6 grid grid-cols-3 gap-1 rounded-full p-1 ${darkMode ? 'bg-ink-muted/20' : 'bg-paper-surface'}`}>
         {tabs.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => onPick({ tab: id })}
             className={`min-h-[44px] rounded-full px-2 text-sm font-bold ${tab === id ? 'bg-gblue-strong text-white' : ''}`}>
@@ -80,6 +116,8 @@ const AiSection = ({ darkMode, pick, onPick }) => {
       {tab === 'flows' && <Flows darkMode={darkMode} current={pick?.flow || 0} onPick={onPick} />}
       {tab === 'skills' && <Skills darkMode={darkMode} />}
       {tab === 'blogs' && <BlogsSection darkMode={darkMode} />}
+        </>
+      )}
     </section>
   );
 };

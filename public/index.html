@@ -40,10 +40,31 @@
     
       gtag('config', 'G-MZ8TNF62BP');
     </script>
+    <style>
+      .boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; }
+      .orbit { position: relative; width: 140px; height: 140px; }
+      .orbit b { position: absolute; inset: 42px; display: grid; place-items: center; border-radius: 50%; background: #1a73e8; color: #fff; font: 700 20px system-ui, sans-serif; }
+      .orbit i { position: absolute; top: 59px; left: 59px; width: 22px; height: 22px; border-radius: 50%; transform: rotate(var(--a)) translateY(-58px); }
+      .orbit i:nth-child(1) { --a: 0deg; background: #4285f4; }
+      .orbit i:nth-child(2) { --a: 90deg; background: #ea4335; }
+      .orbit i:nth-child(3) { --a: 180deg; background: #fbbc04; }
+      .orbit i:nth-child(4) { --a: 270deg; background: #34a853; }
+      @media (prefers-reduced-motion: no-preference) {
+        .orbit i { animation: orbit 1.6s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite; }
+        .orbit b { animation: beat 0.8s ease-in-out infinite alternate; }
+      }
+      @keyframes orbit { to { transform: rotate(calc(var(--a) + 360deg)) translateY(-58px); } }
+      @keyframes beat { to { transform: scale(1.14); } }
+    </style>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <!-- shows while the scripts download; React replaces it with the same loader -->
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading">
+        <div class="orbit"><i></i><i></i><i></i><i></i><b>AI</b></div>
+      </div>
+    </div>
     <!--
       This HTML file is a template.
       If you open it directly in the browser, you will see an empty page.

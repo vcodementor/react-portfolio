@@ -2,22 +2,29 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { projects } from '../data/projects';
 import { team } from '../data/team';
 import { architectures } from '../data/architectures';
 import { logos } from '../data/logos';
 import { plan, rooms, stands, deskAt, roomAt, stationAt, roomTops, createWalker, isEmptyArea } from './path';
-import { drawCode, drawBars, drawTitle, drawFlow, drawLogos } from './screens';
+import { drawTitle, drawLogos, drawConcept, drawHire, drawLoop, drawProfile, drawName } from './screens';
+import { trending } from '../data/ai';
 
+const loop5 = (title, stages) => (ctx, t) => drawLoop(ctx, t, title, stages);
+// screens that move: [room, painter]
+const boards = {
+  screen_hire: ['contact', drawHire],
+  screen_loop: ['contact', loop5('How I build', ['Idea', 'Plan', 'Build', 'Test', 'Ship'])],
+  screen_flow: ['team', loop5('How we work', ['Research', 'Design', 'Build', 'Review', 'Ship'])],
+};
 const EYE = 2.2; // standing eye height at the scale of the furniture
-const INTRO = 2.6; // seconds from the bird's-eye view down to the entrance
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
+const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail }) => {
   const mountRef = useRef(null);
   const themeRef = useRef(null);
   const calls = useRef({});
-  calls.current = { onReady, onPick, panelOpen };
+  calls.current = { onReady, onPick, onProgress, onFail, panelOpen };
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -25,6 +32,7 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     } catch {
+      calls.current.onFail?.();
       return undefined; // no WebGL: the page reads fine without the office
     }
     const phone = window.innerWidth < 1024;
@@ -61,7 +69,6 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
     const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let tops = [];
     let walker = createWalker();
-    let introAt = null;
     let lastGoal = 0;
     let settledAt = 0;
     const look = { yaw: 0, pitch: 0 }; // where a drag has turned the head
@@ -74,9 +81,11 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
     let gone = false;
     const leds = [];
     const nodes = [];
+    let tick = -1; // last repaint of the moving boards
     let ring;
     const screens = {};
     const bots = [];
+    const arms = [];
     const disposables = [];
 
     const paint = (name, ...args) => {
@@ -116,15 +125,8 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
         look.pitch *= Math.exp(-dt * 4);
       }
       const yaw = pose.yaw + look.yaw;
-      let position = [pose.x, EYE, pose.z];
-      let target = [pose.x + Math.sin(yaw) * 8, EYE - 0.55 + look.pitch * 8, pose.z + Math.cos(yaw) * 8];
-      if (introAt !== null) {
-        const f = Math.min((t - introAt) / INTRO, 1);
-        const s = f * f * (3 - 2 * f);
-        position = mix([0, 46, 40], position, s);
-        target = mix([0, 0, 0], target, s);
-        if (f === 1) introAt = null;
-      }
+      const position = [pose.x, EYE, pose.z];
+      const target = [pose.x + Math.sin(yaw) * 8, EYE - 0.55 + look.pitch * 8, pose.z + Math.cos(yaw) * 8];
       camera.position.set(...position);
       camera.lookAt(...target);
 
@@ -137,17 +139,27 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
       camera.setViewOffset(w, h, shift.x, shift.y, w, h);
 
       bots.forEach((bot, i) => {
-        bot.rotation.y = Math.sin(t * 0.7 + i * 2) * 0.35;
+        // the host looks around; seated people barely shift in their chairs
+        bot.rotation.y = Math.sin(t * 0.7 + i * 2) * (bot.name === 'bot_host' ? 0.35 : 0.03);
+      });
+      arms.forEach((arm, i) => {
+        if (arm.name !== 'arm_host') {
+          arm.rotation.x = still ? 0 : Math.sin(t * 11 + i * 1.7) * 0.05; // typing
+          return;
+        }
+        const up = still ? 0 : Math.min(1, Math.max(0, Math.sin(t * 0.9 + 1.5) * 2)); // waves hello
+        arm.rotation.z = -up * (2.5 + Math.sin(t * 9) * 0.3);
       });
       nodes.forEach((node, i) => node.scale.setScalar(1 + Math.max(0, Math.sin(t * 3 - i * 0.55)) * 0.7));
       if (ring) ring.rotation.y = t * 0.6;
       leds.forEach((led, i) => {
         led.visible = Math.sin(t * 5 + i * 2.3) > -0.55;
       });
-      // only repaint the monitors when they can be seen
-      if (Math.round(goal) === 4) {
-        paint('screen_code', t);
-        paint('screen_side0', t);
+      // moving boards: repaint a few times a second, only in the room being visited
+      if (!still && Math.floor(t * 8) !== tick) {
+        tick = Math.floor(t * 8);
+        const here = rooms[Math.round(goal)][0];
+        Object.entries(boards).forEach(([name, [room]]) => room === here && paint(name, t));
       }
       renderer.render(scene, camera);
     };
@@ -172,7 +184,8 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
       const h = window.innerHeight;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      camera.fov = w < h ? 84 : 55; // an upright phone needs the taller view to see a room's width
+      // an upright phone needs a much taller view to fit a room's width
+      camera.fov = w < h ? Math.min(104, (2 * Math.atan(0.6 / (w / h)) * 180) / Math.PI) : 55;
       camera.updateProjectionMatrix();
       tops = roomTops();
       still();
@@ -207,10 +220,14 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
       }
       const project = hit.object?.name.match(/^screen_p(\d)$/);
       const flow = hit.object?.name.match(/^screen_a(\d)$/);
+      const concept = hit.object?.name.match(/^screen_c(\d)$/)?.[1];
       const tab = { screen_tech: 'skills', screen_blog: 'blogs' }[hit.object?.name];
-      const near = team.findIndex((_, i) => Math.hypot(deskAt(i).x - hit.point.x, deskAt(i).z - hit.point.z) < 2.6);
-      if (project) calls.current.onPick?.({ project: Number(project[1]) });
+      const near = team.findIndex((_, i) => Math.hypot(deskAt(i).x - hit.point.x, deskAt(i).z - hit.point.z) < 1.05);
+      const card = hit.object?.name.match(/^sign_(\w+)/)?.[1];
+      if (card) calls.current.onPick?.({ member: card });
+      else if (project) calls.current.onPick?.({ project: Number(project[1]) });
       else if (flow) calls.current.onPick?.({ flow: Number(flow[1]) });
+      else if (concept !== undefined) calls.current.onPick?.({ concept: Number(concept) });
       else if (tab) calls.current.onPick?.({ tab });
       else if (id === 'team' && near >= 0) calls.current.onPick?.({ member: team[near].id });
       else calls.current.onPick?.(null);
@@ -226,7 +243,8 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
     };
     themeRef.current = applyTheme;
 
-    new GLTFLoader().load(
+    const draco = new DRACOLoader().setDecoderPath('/draco/');
+    new GLTFLoader().setDRACOLoader(draco).load(
       '/models/office.glb',
       ({ scene: model }) => {
         if (gone) return;
@@ -236,6 +254,7 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
           if (o.name === 'ring') ring = o;
           if (o.name.startsWith('node_')) nodes.push(o);
           if (o.name.startsWith('bot_')) bots.push(o);
+          if (o.name.startsWith('arm_')) arms.push(o);
           if (!o.isMesh) return;
           o.castShadow = !/^(floor|ceiling)/.test(o.name);
           o.receiveShadow = true;
@@ -249,7 +268,7 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
           }
           const member = team.find((m) => `sign_${m.id}` === o.name);
           if (member) {
-            addScreen(o, (ctx) => drawTitle(ctx, member.name, member.role, member.color), 210);
+            addScreen(o, (ctx) => drawProfile(ctx, member), 236, 712);
             paint(o.name);
           }
           const door = plan.find(([id]) => `door_${id}` === o.name);
@@ -258,33 +277,39 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
             paint(o.name);
           }
           if (o.name.startsWith('led_')) leds.push(o);
-          if (o.name === 'screen_code') addScreen(o, drawCode);
-          if (o.name.startsWith('screen_side')) addScreen(o, drawBars);
+          if (boards[o.name]) addScreen(o, boards[o.name][1], 662, 1024);
           const project = o.name.match(/^screen_p(\d)$/);
           if (project && projects[project[1]]) {
             const p = projects[project[1]];
-            addScreen(o, (ctx) => drawTitle(ctx, p.title, p.category, p.color));
+            addScreen(o, (ctx) => drawTitle(ctx, p.title, p.category, p.color), 252);
             paint(o.name);
           }
           if (o.name === 'screen_manager') {
             addScreen(o, (ctx) => drawTitle(ctx, 'Vivek Patel', 'Full Stack AI Developer', '#1A73E8'), 226);
           }
           if (o.name === 'screen_welcome') addScreen(o, (ctx) => drawTitle(ctx, 'I am Vivek Patel', 'Full Stack AI Developer', '#4285F4'), 156);
-          if (o.name === 'screen_blog') addScreen(o, (ctx) => drawTitle(ctx, 'My blog', 'Click to read', '#34A853'), 320);
-          if (o.name === 'screen_tech') addScreen(o, (ctx) => drawLogos(ctx, Object.keys(logos).slice(0, 40)), 640, 1024);
+          if (o.name === 'screen_blog') addScreen(o, (ctx) => drawConcept(ctx, 'My blog  ·  click to see all posts', '#34A853'), 100, 2048);
+          if (o.name === 'screen_tech') addScreen(o, (ctx) => drawLogos(ctx, Object.keys(logos).slice(0, 24), 6), 732, 1024);
+          const concept = o.name.match(/^screen_c(\d)$/);
+          if (concept) addScreen(o, (ctx) => drawConcept(ctx, trending[concept[1]][0], trending[concept[1]][2]), 354);
           const flow = o.name.match(/^screen_a(\d)$/);
-          if (flow) addScreen(o, (ctx) => drawFlow(ctx, architectures[flow[1]]), 284);
+          if (flow) addScreen(o, (ctx) => drawConcept(ctx, architectures[flow[1]].title, architectures[flow[1]].color), 248);
+          const desk = team.find((m) => `screen_n_${m.id}` === o.name);
+          if (desk) addScreen(o, (ctx) => drawName(ctx, desk.name, desk.role, desk.color), 320, 1024);
         });
         scene.add(model);
         const start = Math.round(stationAt(roomTops(), window.scrollY, window.innerHeight * 0.9));
         walker = createWalker(start);
         if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
-        if (!start && !motion?.matches) introAt = performance.now() / 1000;
         applyTheme(dark);
+        render(performance.now() / 1000, 0); // draw once while the loader still covers the page
         calls.current.onReady?.();
       },
-      undefined,
-      (error) => console.warn('office model failed to load', error) // the page works without the office
+      ({ loaded, total }) => total && calls.current.onProgress?.(Math.min(loaded / total, 1)),
+      (error) => {
+        console.warn('office model failed to load', error); // the page works without the office
+        calls.current.onFail?.();
+      }
     );
 
     // section heights change when blog posts arrive
@@ -306,6 +331,7 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick }) => {
 
     return () => {
       gone = true;
+      draco.dispose();
       themeRef.current = null;
       cancelAnimationFrame(frame);
       observer?.disconnect();

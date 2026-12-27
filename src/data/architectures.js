@@ -1,4 +1,4 @@
-// The AI systems shown on the screens of the AI Lab. `links` are the ones each works with.
+// The AI systems shown on the screens of the AI Skills. `links` are the ones each works with.
 export const architectures = [
   { id: 'agent', title: 'AI agent', color: '#4285F4', text: 'A model that plans, uses tools and checks its own work until the goal is met.',
     steps: [['Goal', 'The user says what they need.'], ['Plan', 'The model splits it into small steps.'], ['Use tool', 'It calls search, code or an API.'], ['Read result', 'The result goes back into the context.'], ['Check', 'Not done yet? Plan the next step.'], ['Answer', 'It replies, or asks a person to approve.']],

@@ -38,11 +38,13 @@ section[id] {
   .pop > li:nth-child(2n) { animation-delay: 0.12s !important; }
   .pop > li:nth-child(3n) { animation-delay: 0.24s !important; }
   .pop > li:nth-child(5n) { animation-delay: 0.36s !important; }
-  .typing {
-    display: inline-block;
-    white-space: nowrap;
-    border-right: 3px solid currentColor;
-    animation: typing 0.9s steps(26) both, caret 0.7s step-end infinite;
+  .skill-chip {
+    animation: pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.6) backwards;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .skill-lit {
+    transform: translateY(-3px);
+    box-shadow: 0 0 0 2px currentColor;
   }
   .flow-line {
     animation: flow 1s linear infinite;
@@ -68,9 +70,12 @@ section[id] {
 
 @keyframes progress { from { transform: scaleX(0); } }
 @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.7); } to { opacity: 1; transform: none; } }
-@keyframes typing { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
-@keyframes caret { 50% { border-color: transparent; } }
 @keyframes flow { to { stroke-dashoffset: -28; } }
+
+.loader-progress { appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: rgba(32, 33, 36, 0.1); }
+.loader-progress::-webkit-progress-bar { background: transparent; }
+.loader-progress::-webkit-progress-value { background: #4285f4; transition: width 0.2s; }
+.loader-progress::-moz-progress-bar { background: #4285f4; }
 
 @keyframes rise {
   from {

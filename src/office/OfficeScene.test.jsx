@@ -33,7 +33,8 @@ jest.mock('three', () => {
   };
 });
 jest.mock('three/examples/jsm/environments/RoomEnvironment.js', () => ({ RoomEnvironment: class {} }));
-jest.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({ GLTFLoader: class { load(url, done) { if (mockModel) done({ scene: mockModel }); } } }));
+jest.mock('three/examples/jsm/loaders/DRACOLoader.js', () => ({ DRACOLoader: class { setDecoderPath() { return this; } dispose() {} } }));
+jest.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({ GLTFLoader: class { setDRACOLoader() { return this; } load(url, done) { if (mockModel) done({ scene: mockModel }); } } }));
 
 const media = (matches) => () => ({ matches, addEventListener() {}, removeEventListener() {} });
 beforeEach(() => {
@@ -73,7 +74,7 @@ const node = (name, isMesh = true) => ({
   material: { color: { set() {} }, dispose() {}, clone() { return { ...this }; } },
 });
 const fakeOffice = () => {
-  const parts = ['floor', 'screen_code', 'screen_side0', 'screen_p0', 'screen_manager', 'sign_claude', 'glass_all', 'led_1', 'node_00', 'ring']
+  const parts = ['floor', 'screen_c0', 'screen_blog', 'screen_p0', 'screen_manager', 'sign_claude', 'glass_all', 'led_1', 'node_00', 'ring']
     .map((name) => node(name));
   parts.push(node('agent', false), node('bot_claude', false));
   const shared = node('rug').material;
@@ -83,7 +84,7 @@ const fakeOffice = () => {
 
 test('paints the signs, sees through glass and walks to a clicked room', () => {
   const fillText = jest.fn();
-  const ctx = { canvas: { width: 512, height: 360 }, fillRect() {}, fillText, measureText: () => ({ width: 10 }) };
+  const ctx = { canvas: { width: 512, height: 360 }, fillRect() {}, strokeRect() {}, beginPath() {}, arc() {}, fill() {}, fillText, measureText: () => ({ width: 10 }) };
   const spy = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
   mockModel = fakeOffice();
   document.body.innerHTML = '';
@@ -93,7 +94,7 @@ test('paints the signs, sees through glass and walks to a clicked room', () => {
   const onPick = jest.fn();
   const view = render(<OfficeScene onPick={onPick} />);
 
-  expect(fillText).toHaveBeenCalledWith('Claude', 30, 80);
+  expect(fillText).toHaveBeenCalledWith('Claude', 144, 78, 352);
   expect(mockModel.parts.find((p) => p.name === 'glass_all').material.transparent).toBe(true);
   expect(mockModel.shared.transparent).toBeUndefined(); // rugs stay solid
   document.body.click();
