@@ -52,8 +52,8 @@ def capsule_at(x, z, low, high, r1, r2, mat):
 
 def chair(x, z, color, turn):
     # faces +z before turning
-    parts = [box((0, 0.42, 0), (0.52, 0.09, 0.50), color, 0.04), box((0, 0.56, -0.25), (0.50, 0.46, 0.08), color, 0.038),
-             tube([(0, 0.10, 0), (0, 0.44, 0)], 0.025, grey), tube([(0, 0.45, -0.27), (0, 0.70, -0.29)], 0.022, grey),
+    parts = [box((0, 0.27, 0), (0.52, 0.09, 0.50), color, 0.04), box((0, 0.44, -0.25), (0.50, 0.46, 0.08), color, 0.038),
+             tube([(0, 0.10, 0), (0, 0.29, 0)], 0.025, grey), tube([(0, 0.31, -0.24), (0, 0.36, -0.29), (0, 0.60, -0.30)], 0.022, grey),
              lathe([(0, 0), (0.24, 0), (0.24, 0.02), (0.04, 0.06), (0, 0.10)], grey)]
     obj = join('chair', parts)
     obj.matrix_world = Matrix.Translation(to_blender(x, 0, z)) @ Matrix.Rotation(turn, 4, 'Z')
@@ -117,7 +117,7 @@ building.append(box((0, -0.06, 15), (3.6, 0.06, 30), material('EFEBE2', 0.9), 0)
 for s in (-1, 1):
     building.append(box((s * 3.4, 0, 1.0), (2.2, 0.32, 0.7), white, 0.06))
     building += [ball((s * 3.4 + dx, 0.42, 1.0), (0.34, 0.27, 0.32), leaf, 18) for dx in (-0.72, 0, 0.72)]
-building += tree(-6.2, 6.5, 1.15) + tree(6.6, 8.0, 1.3)
+building += tree(-6.2, 6.5, 1.15) + tree(10.0, 4.5, 1.2)
 join('building', building)
 
 # ceiling: its own part, so the website can keep it out of the sun's shadows
@@ -145,9 +145,6 @@ room += plant(-4.2, -10.0, 1.4)
 room += [box((-4.45, 0.36, -4.6), (0.62, 0.14, 2.2), coral, 0.06), box((-4.76, 0.45, -4.6), (0.16, 0.55, 2.2), coral, 0.06)]
 room += [box((-4.45, 0, -4.6 + s * 0.8), (0.45, 0.37, 0.08), wood, 0.015) for s in (-1, 1)]
 stands('bench', -4.5, -4.6, 0.7, 2.2)
-room += [tube([(dx - 1.7, 2.62, dz), (dx - 1.7, TALL, dz)], 0.012, grey),
-         lathe([(0.34, 2.28), (0.30, 2.42), (0.16, 2.56), (0.03, 2.63), (0, 2.63)], butter, (dx - 1.7, 0, dz)),
-         ball((dx - 1.7, 2.36, dz), (0.11, 0.11, 0.11), material('FFF6D8', 0.4))]
 join('reception', room)
 
 # ---------- manager's office ----------
@@ -160,8 +157,9 @@ stands('manager desk', mx, mz, mw, md)
 office += [box((mx + 0.12, 0.78, mz - 0.72), (0.26, 0.018, 0.36), grey, 0.008), box((mx - 0.02, 0.79, mz - 0.72), (0.018, 0.24, 0.36), grey, 0.008)]
 office += [lathe([(0, 0), (0.038, 0), (0.042, 0.095), (0.036, 0.095), (0.034, 0.02), (0, 0.02)], coral, (mx - 0.1, 0.78, mz + 0.75))]
 cx, cz = plan['clientChair']
-office.append(chair(cx, cz, butter, math.pi / 2))
-office.append(chair(*plan['manager']['at'], lavender, -math.pi / 2))
+# its own part: it rolls in when the client sits down
+join('client_chair', [chair(cx - 0.16, cz, butter, math.pi / 2)], (cx - 0.16, 0, cz))
+office.append(chair(plan['manager']['at'][0] + 0.1, plan['manager']['at'][1], lavender, -math.pi / 2))
 stands('manager chair', *plan['manager']['at'], 0.6, 0.6)
 office += [box((11.6, 0, -5.6), (6.2, 0.012, 4.2), material('E3F3E7', 0.95), 0)]
 # one shelf on the mint wall

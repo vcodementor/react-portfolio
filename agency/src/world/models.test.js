@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 
 const joints = ['body', 'head', 'hip_L', 'hip_R', 'knee_L', 'knee_R', 'shoulder_L', 'shoulder_R', 'elbow_L', 'elbow_R'];
 const expected = {
-  'public/models/arrival.glb': ['building', 'door_left', 'door_right', 'reception', 'office'],
+  'public/models/arrival.glb': ['building', 'door_left', 'door_right', 'reception', 'office', 'ceiling', 'client_chair'],
   'public/models/people.glb': ['client', 'manager', 'robot', 'robot_head', 'robot_arm_R',
     ...joints.map((j) => `client_${j}`), ...joints.map((j) => `manager_${j}`)],
 };

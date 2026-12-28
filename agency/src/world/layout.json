@@ -17,6 +17,6 @@
   "camera": {
     "behind": 3.2, "height": 2.1,
     "reception": { "position": [1.8, 1.9, -3.2], "target": [-0.2, 1.4, -8.5] },
-    "manager": { "position": [8.2, 1.9, -3], "target": [12.4, 1.3, -5.4] }
+    "manager": { "position": [7.3, 2, -2.3], "target": [11.5, 1.1, -5.7] }
   }
 }

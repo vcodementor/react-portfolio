@@ -3,6 +3,17 @@ import userEvent from '@testing-library/user-event';
 import App from './App';
 import { scenes } from './content/scenes';
 
+const driver = { go: vi.fn(), destroy: vi.fn() };
+vi.mock('./world/World.jsx', () => ({
+  default: ({ onReady, onFail }) => (
+    <>
+      <button type="button" onClick={() => onReady(driver)}>mock ready</button>
+      <button type="button" onClick={onFail}>mock fail</button>
+    </>
+  ),
+}));
+beforeEach(() => driver.go.mockClear());
+
 const user = userEvent.setup();
 const office = () => screen.getByRole('region', { name: "Manager's office" });
 
@@ -32,4 +43,33 @@ test('a menu button scrolls to its scene', async () => {
   await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: "Manager's office" }));
   expect(scrolled.mock.contexts[0]).toBe(office());
   scrolled.mockRestore();
+});
+test('losing 3D returns the readable page', async () => {
+  const { container } = render(<App />);
+  await user.click(await screen.findByText('mock ready'));
+  expect(container.querySelector('[data-mode="world"]')).not.toBeNull();
+  await user.click(screen.getByText('mock fail'));
+  expect(container.querySelector('[data-mode="page"]')).not.toBeNull();
+  expect(screen.getByRole('heading', { name: "Hi, I'm Vivek." })).toBeVisible();
+  expect(screen.queryByText('mock ready')).toBeNull(); // the 3D is gone for good
+});
+test('a visitor already at the manager stays there when 3D starts', async () => {
+  window.scrollY = 1200; // jsdom puts every section at 0, so the last one counts as in view
+  render(<App />);
+  await user.click(await screen.findByText('mock ready'));
+  expect(driver.go).toHaveBeenCalledWith('manager', { walk: false });
+  window.scrollY = 0;
+});
+test('a visitor at the gate is not moved when 3D starts', async () => {
+  render(<App />);
+  await user.click(await screen.findByText('mock ready'));
+  expect(driver.go).not.toHaveBeenCalled();
+});
+test('with 3D, a reception choice walks and the menu jumps', async () => {
+  render(<App />);
+  await user.click(await screen.findByText('mock ready'));
+  await user.click(screen.getByRole('button', { name: "I'm hiring" }));
+  expect(driver.go).toHaveBeenLastCalledWith('manager', { walk: true });
+  await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Reception' }));
+  expect(driver.go).toHaveBeenLastCalledWith('reception', { walk: false });
 });

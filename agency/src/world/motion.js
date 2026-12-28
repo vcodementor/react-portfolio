@@ -66,10 +66,11 @@ const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export function cameraAt({ walk, shotReception, shotManager }) {
   const from = pointAt(walk - camera.behind); // on the walked line, so it passes every door
   const client = pointAt(walk);
+  const eyes = 1.3 + 0.25 * Math.max(0, 1 - Math.max(0, walk) / 14); // outside, look up at the sign
   const blend = (part, follow) =>
     mix(mix(follow, camera.reception[part], shotReception), camera.manager[part], shotManager);
   return {
     position: blend('position', [from.x, camera.height, from.z]),
-    target: blend('target', [client.x, 1.3, client.z]),
+    target: blend('target', [client.x, eyes, client.z]),
   };
 }

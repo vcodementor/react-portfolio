@@ -46,6 +46,10 @@ main { max-width: 720px; margin: 0 auto; padding: 96px 16px 48px; display: grid;
 .steps li { counter-increment: step; padding: 4px 14px; border-radius: 999px; background: var(--mint); font-size: 0.95rem; }
 .steps li::before { content: counter(step) ' '; font-weight: 700; }
 
+/* the 3D sits behind the page */
+.world { position: fixed; inset: 0; height: 100vh; height: 100lvh; pointer-events: none; transition: opacity 0.25s; }
+.site > main { position: relative; }
+
 /* world: sections give the walk its length, each panel stays while its scene is read */
 [data-mode='world'] main { display: block; max-width: none; padding: 0; }
 [data-mode='world'] section { height: calc(var(--length) * 100vh); }
