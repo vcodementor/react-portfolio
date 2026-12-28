@@ -14,7 +14,11 @@ const inOut = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2);
 export function createDriver({ main, state, reduced, fade, onScene }) {
   const timeline = createTimeline(state);
   let scene = scenes[0].id;
+  let place = 0; // how far through the page the visitor is, 0 to 1
+  let height = 0;
   const report = ({ progress }) => {
+    // GSAP measures a resized page before the observer below does; that is not the visitor moving
+    if (main.offsetHeight === height) place = progress;
     const next = sceneAt(progress * DURATION);
     if (next.id === scene) return;
     scene = next.id;
@@ -26,7 +30,6 @@ export function createDriver({ main, state, reduced, fade, onScene }) {
     start: 'top top',
     end: 'bottom bottom',
     onUpdate: report,
-    onRefresh: report,
     ...(reduced ? {} : { animation: timeline, scrub: 0.5 }),
   });
 
@@ -38,28 +41,35 @@ export function createDriver({ main, state, reduced, fade, onScene }) {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
   }
-  // the page gets its length after the 3D is ready
-  const observer = new ResizeObserver(() => ScrollTrigger.refresh());
+  const jump = (top) => {
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(top, { immediate: true, force: true });
+    } else window.scrollTo({ top, behavior: 'instant' });
+    trigger.update();
+    trigger.getTween()?.progress(1); // do not run through the building
+  };
+  // The page gets its length once the 3D is ready: only measure again. A later change is a
+  // rotated or resized screen: also return to the same place in the walk.
+  let long = false;
+  const observer = new ResizeObserver(() => {
+    ScrollTrigger.refresh();
+    height = main.offsetHeight;
+    if (long) jump(place * (trigger.end - trigger.start));
+    else report(trigger);
+    long = Boolean(main.closest('[data-mode="world"]'));
+  });
   observer.observe(main);
 
   return {
     go(id, { walk = false } = {}) {
       ScrollTrigger.refresh();
       const top = restScroll(id, trigger.end - trigger.start);
-      if (reduced) {
-        window.scrollTo({ top, behavior: 'instant' });
-        return;
-      }
-      lenis.resize();
-      if (walk) {
+      if (walk && lenis) {
+        lenis.resize();
         lenis.scrollTo(top, { duration: 4, easing: inOut });
-        return;
-      }
-      fade(() => {
-        lenis.scrollTo(top, { immediate: true, force: true });
-        trigger.update();
-        trigger.getTween()?.progress(1); // do not run through the building
-      });
+      } else if (reduced) jump(top); // the scene change fades by itself
+      else fade(() => jump(top));
     },
     destroy() {
       observer.disconnect();

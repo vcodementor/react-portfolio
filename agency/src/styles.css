@@ -34,6 +34,8 @@ button { cursor: pointer; }
 
 /* text: a normal page until the 3D is ready */
 main { max-width: 720px; margin: 0 auto; padding: 96px 16px 48px; display: grid; gap: 24px; }
+/* the 3D sets a pointer on the page while over something clickable */
+.panel, .menu { cursor: default; }
 .panel { display: grid; gap: 16px; padding: 28px; border-radius: 24px; background: #fff; box-shadow: 0 8px 32px rgb(32 33 36 / 0.1); }
 .lead { font-size: 1.3rem; font-weight: 500; }
 .hint { color: #5F6368; }

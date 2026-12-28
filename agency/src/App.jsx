@@ -7,9 +7,12 @@ import Manager from './ui/Manager';
 
 const World = lazy(() => import('./world/World.jsx'));
 
-// the section around the middle of the screen
-const sectionInView = () => (window.scrollY < 10 ? scenes[0] : scenes.findLast(({ id }) =>
-  document.getElementById(id).getBoundingClientRect().top <= window.innerHeight / 2) ?? scenes[0]).id;
+// the section around the middle of the screen; the first and last count at the ends of the page
+const sectionInView = () => {
+  if (window.scrollY < 10) return scenes[0].id;
+  if (window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 10) return scenes.at(-1).id;
+  return (scenes.findLast(({ id }) => document.getElementById(id).getBoundingClientRect().top <= window.innerHeight / 2) ?? scenes[0]).id;
+};
 
 export default function App() {
   const [visitor, setVisitor] = useState(null);
@@ -17,9 +20,23 @@ export default function App() {
 
   const [world, setWorld] = useState('off'); // off, loading, ready or failed
   const driver = useRef(null);
+  const restored = useRef({}); // the scene a reload returned to, until the visitor scrolls
   const keep = useRef(null); // the scene to stay in while the page changes its length
 
-  useEffect(() => setWorld('loading'), []); // the text never waits for the 3D
+  useEffect(() => {
+    // after a reload the page is short again, so the browser cannot restore the place itself
+    const last = window.history.state?.scene;
+    if (last && document.getElementById(last)) {
+      document.getElementById(last).scrollIntoView({ behavior: 'instant' });
+      restored.current = { id: last, y: window.scrollY };
+    }
+    setWorld('loading'); // the text never waits for the 3D
+  }, []);
+  useEffect(() => {
+    if (world !== 'ready') return;
+    window.history.scrollRestoration = 'manual';
+    window.history.replaceState({ ...window.history.state, scene: here }, '');
+  }, [world, here]);
 
   useEffect(() => {
     if (world === 'ready') return undefined; // the 3D reports its own scenes
@@ -34,7 +51,8 @@ export default function App() {
   };
 
   const change = (next, nextDriver) => {
-    const scene = world === 'ready' ? here : sectionInView();
+    const { id, y } = restored.current;
+    const scene = world === 'ready' ? here : (y === window.scrollY && id) || sectionInView();
     keep.current = scene === scenes[0].id ? null : scene;
     driver.current = nextDriver;
     setWorld(next);
@@ -58,7 +76,7 @@ export default function App() {
     <div className="site" data-mode={world === 'ready' ? 'world' : 'page'}>
       {(world === 'loading' || world === 'ready') && (
         <Suspense fallback={null}>
-          <World onReady={(d) => change('ready', d)} onScene={(id) => driver.current && setHere(id)} onFail={() => change('failed', null)} />
+          <World onReady={(d) => change('ready', d)} onScene={(id) => driver.current && setHere(id)} onFail={() => change('failed', null)} onPick={(id) => go(id, { walk: true })} />
         </Suspense>
       )}
       <Menu here={here} onGo={go} visitor={visitor} onVisitor={setVisitor} />

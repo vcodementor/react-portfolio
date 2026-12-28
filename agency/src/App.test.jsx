@@ -5,14 +5,18 @@ import { scenes } from './content/scenes';
 
 const driver = { go: vi.fn(), destroy: vi.fn() };
 vi.mock('./world/World.jsx', () => ({
-  default: ({ onReady, onFail }) => (
+  default: ({ onReady, onFail, onPick }) => (
     <>
       <button type="button" onClick={() => onReady(driver)}>mock ready</button>
       <button type="button" onClick={onFail}>mock fail</button>
+      <button type="button" onClick={() => onPick('manager')}>mock pick</button>
     </>
   ),
 }));
-beforeEach(() => driver.go.mockClear());
+beforeEach(() => {
+  driver.go.mockClear();
+  window.history.replaceState(null, ''); // each test is a first visit
+});
 
 const user = userEvent.setup();
 const office = () => screen.getByRole('region', { name: "Manager's office" });
@@ -72,4 +76,18 @@ test('with 3D, a reception choice walks and the menu jumps', async () => {
   expect(driver.go).toHaveBeenLastCalledWith('manager', { walk: true });
   await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Reception' }));
   expect(driver.go).toHaveBeenLastCalledWith('reception', { walk: false });
+});
+test('clicking a person in 3D walks to them', async () => {
+  render(<App />);
+  await user.click(await screen.findByText('mock ready'));
+  await user.click(screen.getByText('mock pick'));
+  expect(driver.go).toHaveBeenLastCalledWith('manager', { walk: true });
+});
+test('a reload returns to the last scene', async () => {
+  window.history.replaceState({ scene: 'manager' }, '');
+  const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+  render(<App />);
+  expect(scrolled.mock.contexts[0]).toBe(office());
+  scrolled.mockRestore();
+  window.history.replaceState(null, '');
 });

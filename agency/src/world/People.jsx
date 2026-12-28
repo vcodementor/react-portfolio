@@ -24,7 +24,7 @@ function pose(nodes, who, g, sit) {
   set('elbow_R', mix(-0.2, -0.8, sit));
 }
 
-export default function People({ state, chair, reduced }) {
+export default function People({ state, chair, reduced, pick }) {
   const { scene, nodes } = useGLTF('/models/people.glb', '/draco/');
   const walker = useRef({ walk: state.walk, heading: headingAt(state.walk), phase: 0, amount: 0 });
   const chairHome = useRef(chair.position.z);
@@ -60,5 +60,12 @@ export default function People({ state, chair, reduced }) {
     nodes.robot_arm_R.rotation.z = -near * (2.4 + Math.sin(t * 6) * 0.25);
   });
 
-  return <primitive object={scene} />;
+  const who = ({ object }) => {
+    for (let o = object; o; o = o.parent) {
+      if (o.name === 'robot') return 'reception'; // parts are nested inside the person
+      if (o.name === 'manager') return 'manager';
+    }
+    return null;
+  };
+  return <primitive object={scene} {...pick(who)} />;
 }
