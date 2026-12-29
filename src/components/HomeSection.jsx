@@ -45,7 +45,7 @@ const HomeSection = ({ darkMode }) => {
       </ul>
       <p className={`mt-3 leading-relaxed ${t.muted}`}>
         Welcome to my virtual AI office. I build agents and retrieval systems, test that they work, and ship the
-        web, mobile and cloud software around them. AI agents are my team.
+        web, mobile and cloud software around them. Seven AI agents are my team, each with one job.
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         <Button label="Meet my AI team" variant="secondary" className="h-auto rounded-full px-6 py-3.5 font-bold" onClick={() => go('team')} />

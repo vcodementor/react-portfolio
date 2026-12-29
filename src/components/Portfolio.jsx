@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Theme } from "@astryxdesign/core/theme";
 import { googleTheme } from "../theme/google";
-import { currentRoom, rooms } from "../office/path";
+import { currentRoom, rooms, walkedIn } from "../office/path";
 import useGlobalState from "../redux/useGlobalState";
 import OfficeScene from "../office/OfficeScene";
 import Navigation from "./Navigation";
@@ -9,6 +9,7 @@ import SidePanel from "./SidePanel";
 import Footer from "./Footer";
 import Room from "./Room";
 import Loader from "./Loader";
+import Street from "./Street";
 
 const Portfolio = () => {
   const [state, dispatch] = useGlobalState();
@@ -16,6 +17,7 @@ const Portfolio = () => {
   // the classic page shows until the 3D office has loaded, and stays if it cannot
   const [immersive, setImmersive] = useState(false);
   const [here, setHere] = useState(0);
+  const [inside, setInside] = useState(true); // false on the street, before the door
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [panel, setPanel] = useState(true);
@@ -23,14 +25,17 @@ const Portfolio = () => {
   const roomAtLoad = useRef(0);
   const [id, name] = rooms[here];
 
-  // every visit starts at the introduction, also after a reload in another room
+  // every visit starts at the front door, also after a reload in another room
   useLayoutEffect(() => {
     window.history.scrollRestoration = 'manual';
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
   useEffect(() => {
-    const onScroll = () => setHere(currentRoom());
+    const onScroll = () => {
+      setHere(currentRoom());
+      setInside(walkedIn() > 0.8);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -63,14 +68,19 @@ const Portfolio = () => {
       <div className={`relative isolate font-sans min-h-screen overflow-x-clip transition-colors duration-500 ${
         dark ? 'bg-ink text-ink-text' : 'bg-paper text-ink'
       }`}>
-        <OfficeScene darkMode={dark} panelOpen={immersive && panel} onReady={enterOffice} onPick={openDetails} onProgress={setProgress} onFail={() => setLoading(false)} />
+        <OfficeScene darkMode={dark} panelOpen={immersive && inside && panel} onReady={enterOffice} onPick={openDetails} onProgress={setProgress} onFail={() => setLoading(false)} />
         {loading && <Loader progress={progress} onSkip={() => setLoading(false)} />}
-        <Navigation state={state} dispatch={dispatch} here={id} />
+        <Navigation state={state} dispatch={dispatch} here={inside ? id : undefined} />
         {immersive ? (
           <>
             {/* empty: they only give the walk its length */}
-            <main>{rooms.map(([room, label]) => <section key={room} id={room} aria-label={label} className="h-[160vh]" />)}</main>
-            <SidePanel id={id} name={name} open={panel} onToggle={() => setPanel(!panel)} darkMode={dark} pick={pick} onPick={setPick} />
+            <main>
+              <section id="street" aria-label="In front of the office" className="h-[170vh]" />
+              {rooms.map(([room, label]) => <section key={room} id={room} aria-label={label} className="h-[160vh]" style={{ scrollMarginTop: 0 }} />)}
+            </main>
+            {inside
+              ? <SidePanel id={id} name={name} open={panel} onToggle={() => setPanel(!panel)} darkMode={dark} pick={pick} onPick={setPick} />
+              : <Street darkMode={dark} />}
           </>
         ) : (
           <>

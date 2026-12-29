@@ -18,13 +18,14 @@ jest.mock('../office/OfficeScene', () => (props) => {
 jest.mock('axios', () => ({ get: () => Promise.reject(new Error('down')) }));
 // jsdom has no layout: say which room is being visited
 let mockRoom = 0;
-jest.mock('../office/path', () => ({ ...jest.requireActual('../office/path'), currentRoom: () => mockRoom }));
+let mockWalk = 1;
+jest.mock('../office/path', () => ({ ...jest.requireActual('../office/path'), currentRoom: () => mockRoom, walkedIn: () => mockWalk }));
 const visit = (id) => {
   mockRoom = rooms.findIndex(([room]) => room === id);
   fireEvent.scroll(window);
 };
 window.scrollTo = () => {};
-beforeEach(() => { mockRoom = 0; });
+beforeEach(() => { mockRoom = 0; mockWalk = 1; });
 
 test('without 3D the page has all content and a menu of exactly five rooms, introduction first', async () => {
   const { container } = render(<Portfolio />);
@@ -36,6 +37,7 @@ test('without 3D the page has all content and a menu of exactly five rooms, intr
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'All projects' }));
   }
+  fireEvent.click(screen.getByRole('button', { name: 'Concepts' }));
   for (const [name, , , points] of trending) {
     fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByText(points[0])).toBeInTheDocument();
@@ -44,12 +46,12 @@ test('without 3D the page has all content and a menu of exactly five rooms, intr
   fireEvent.click(screen.getByRole('button', { name: 'AI systems' }));
   for (const { title, steps } of architectures) {
     fireEvent.click(screen.getByRole('button', { name: title }));
-    expect(screen.getByRole('img', { name: `${title}: ${steps.map(([name]) => name).join(', ')}` })).toBeInTheDocument();
+    for (const [name] of steps) expect(screen.getByRole('heading', { name, level: 4 })).toBeInTheDocument();
   }
-  fireEvent.click(screen.getByRole('button', { name: 'All skills' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
   expect(screen.getByRole('heading', { name: 'Retrieval (RAG)' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Languages' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Blogs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Blog' }));
   expect(screen.queryByRole('link', { name: /resume/i })).toBeNull();
   expect(container.textContent).not.toMatch(/invoice|40%|the manager/i);
   expect(await screen.findByText(/Posts are unavailable/)).toBeInTheDocument();
@@ -66,7 +68,16 @@ test('in the 3D office the details of the visited room sit in the side panel', (
   act(() => mockScene.onPick({ member: 'claude' }));
   expect(panel().getByRole('heading', { name: 'Claude' })).toBeInTheDocument();
   expect(panel().queryByRole('heading', { name: 'Codex' })).toBeNull();
+  expect(panel().getByText('4')).toBeInTheDocument(); // its number on the wall
+  expect(panel().getByText(team[2].gives)).toBeInTheDocument(); // starts from what the design step hands over
+  fireEvent.click(panel().getByRole('button', { name: 'Next: Gemini' }));
+  expect(panel().getByRole('heading', { name: 'Gemini' })).toBeInTheDocument();
   fireEvent.click(panel().getByRole('button', { name: 'Whole team' }));
+  for (const { step, gives } of team) {
+    expect(panel().getByText(step)).toBeInTheDocument();
+    expect(panel().getByText(gives)).toBeInTheDocument();
+  }
+  expect(panel().getByRole('heading', { name: 'I ship it' })).toBeInTheDocument();
   expect(panel().getByRole('heading', { name: 'Codex' })).toBeInTheDocument();
 
   visit('projects');
@@ -74,6 +85,20 @@ test('in the 3D office the details of the visited room sit in the side panel', (
   expect(container.querySelector('aside')).toBeNull();
   act(() => mockScene.onPick({ project: 1 })); // a screen on the wall opens the panel again
   expect(panel().getByRole('heading', { name: projects[1].title })).toBeInTheDocument();
+});
+
+test('the street shows who this is and a way in; the panel waits inside', () => {
+  mockWalk = 0;
+  const { container } = render(<Portfolio />);
+  act(() => mockScene.onReady());
+  expect(screen.getByRole('heading', { level: 1, name: 'Vivek Patel' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Walk in' })).toHaveAttribute('href', '#home');
+  expect(screen.getByRole('link', { name: 'Email me' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
+  expect(container.querySelector('aside')).toBeNull();
+  mockWalk = 1;
+  fireEvent.scroll(window);
+  expect(container.querySelector('aside')).not.toBeNull();
+  expect(screen.queryByRole('link', { name: 'Walk in' })).toBeNull();
 });
 
 test('a visit starts at the introduction, even with a room in the address', () => {

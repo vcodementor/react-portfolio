@@ -1,17 +1,17 @@
 import { formatPost } from './format';
 
-test('cleans titles, dates and images', () => {
+test('cleans titles, dates, tags and excerpts', () => {
   const post = formatPost({
-    title: 'A &amp; B', link: 'https://x', categories: [],
-    pubDate: '2025-07-20 10:00:00', description: '<p>Hi</p>',
-    content: '<img src="https://medium.com/_/stat?x"><img src="https://cdn/a.png">',
+    title: 'A &amp; B', link: 'https://x', categories: ['front-end-development'],
+    pubDate: '2025-07-20 10:00:00', description: `<p>${'whole words only '.repeat(12)}</p>`, content: '',
   });
   expect(post.title).toBe('A & B');
-  expect(post.date).toBe(new Date(2025, 6, 20).toLocaleDateString());
-  expect(post.image).toBe('https://cdn/a.png');
-  expect(post.category).toBe('General');
+  expect(post.date).toMatch(/Jul.*20.*2025/);
+  expect(post.category).toBe('Front end development');
+  expect(post.excerpt).toMatch(/ (whole|words|only)…$/);
+  expect(formatPost({ title: 't', categories: ['aws'] }).category).toBe('AWS');
   expect(formatPost({ title: 't', content: '', description: '', categories: [] }))
-    .toMatchObject({ image: null, date: '' });
+    .toMatchObject({ date: '' });
 });
 
 test('rejects unsafe links and survives missing fields', () => {

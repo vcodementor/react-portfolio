@@ -217,7 +217,8 @@ PEOPLE = {o.name: o for o in dst.objects}
 
 def person(id_, y):
     # the names stay bot_ and arm_ because the web app turns one and waves the other
-    bot, arm = PEOPLE[f'body_{id_}'], PEOPLE[f'wave_{id_}']
+    look = {'gemini': 'antigravity', 'copilot': 'growth'}.get(id_, id_)  # names these two have in people.blend
+    bot, arm = PEOPLE[f'body_{look}'], PEOPLE[f'wave_{look}']
     for o in (bot, *bot.children, *arm.children):  # arm is one of bot's children
         bpy.context.collection.objects.link(o)
     bot.name, arm.name = f'bot_{id_}', f'arm_{id_}'
@@ -310,6 +311,24 @@ def windows(w, y):
         h = 0.6 + (k * 37 % 11) * 0.14
         box((-w / 2 + (k + 0.5) * w / n, y + 0.03, 0.8 + h / 2), (w / n * 0.8, 0.02, h), 'B9CDE2', glow=0.4, bevel=0)
 
+DOOR = 2.6  # width of the street door
+def front(w, y):
+    # the street side of the entrance: glass, and two doors the web app slides apart
+    box((0, y, TALL - 0.5), (w, 0.2, 1.0), PLASTER, bevel=0)
+    wide = (w - DOOR) / 2
+    for side in (-1, 1):
+        x = side * (DOOR / 2 + wide / 2)
+        box((x, y, 1.7), (wide, 0.04, 3.3), GLASS, name=f'glass_front{side}', bevel=0)
+        box((x, y, 0.06), (wide, 0.12, 0.12), CHARCOAL, bevel=0)
+        for at in (DOOR / 2, w / 2 - 0.1):
+            box((side * at, y, 1.7), (0.1, 0.14, 3.4), CHARCOAL, bevel=0)
+        leaf_ = box((side * DOOR / 4, y - 0.1, 1.66), (DOOR / 2, 0.04, 3.2), GLASS, name=f'slide_{side}', bevel=0)
+        for at in (-1, 1):
+            box((at * (DOOR / 4 - 0.03), 0, 0), (0.06, 0.06, 3.2), CHARCOAL, bevel=0, parent=leaf_)
+        for z in (-1.57, 1.57):
+            box((0, 0, z), (DOOR / 2, 0.06, 0.06), CHARCOAL, bevel=0, parent=leaf_)
+    box((0, y, 3.36), (w, 0.16, 0.1), CHARCOAL, bevel=0)
+
 def shell(id_, w, color):
     # built with the door at -y; walls are half-thick so neighbours meet without overlapping
     half = DEEP / 2
@@ -319,7 +338,7 @@ def shell(id_, w, color):
     for side in (-1, 1):
         box((side * (w / 2 - 0.05), 0, TALL / 2), (0.1, DEEP, TALL), soft(tint, 0.78), bevel=0)
         box((side * (w / 2 - 0.12), 0, 0.09), (0.04, DEEP, 0.18), WHITE, bevel=0)
-    windows(w, half - 0.1)
+    (front if id_ == 'home' else windows)(w, half - 0.1)
     for x in ([0] if w < 20 else [-6, 6]):
         for y in (-3.7, 3.7):
             light(x, y, 4.5, 0.3)
@@ -470,15 +489,24 @@ def project_room(w, color):
 def wall_screen(name, x, z, w, h):
     screen(name, (x, 0, z), w, h)
 
+def sheet(name, x, z, w, h):
+    # a clickable part of a board, without a frame of its own
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(x, -0.012, z), rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.object
+    o.scale = (w, h, 1)
+    finish(name, mat(DARK, 0.0).copy(), None)
+
 def gallery():
-    # light wall, three columns that read from the door: skills, systems, what is trending
+    # tools, one drawing of an AI product, concepts; the blog below the middle
     box((0, 0.2, 2.25), (12.7, 0.1, 3.9), 'F8F9FA', bevel=0)
-    wall_screen('screen_tech', -4.1, 2.57, 4.0, 2.86)
-    for n in range(6):
-        wall_screen(f'screen_a{n}', (-0.98, 0.98)[n % 2], 3.55 - (n // 2) * 0.98, 1.86, 0.9)
-    for n in range(9):  # one screen per trending concept
-        wall_screen(f'screen_c{n}', 4.1 + (n % 3 - 1) * 1.36, 3.55 - (n // 3) * 0.98, 1.3, 0.9)
-    wall_screen('screen_blog', 0, 0.68, 12.2, 0.6)
+    wall_screen('screen_tech', -4.35, 2.45, 3.7, 3.3)
+    wall_screen('screen_map', 0, 2.45, 4.7, 3.3)
+    for n, (x, z) in enumerate(((-1.45, 1.05), (1.45, 1.05), (-1.5, 0), (1.5, 0), (-1.45, -1.05), (1.45, -1.05))):  # mapSpots in screens.js
+        sheet(f'screen_a{n}', x, 2.45 + z, 1.5, 0.6)
+    wall_screen('screen_concepts', 4.35, 2.45, 3.7, 3.3)
+    for n in range(9):  # one line per concept
+        sheet(f'screen_c{n}', 4.35, 3.54 - n * 0.3, 3.35, 0.3)
+    wall_screen('screen_blog', 0, 0.47, 2.4, 0.4)
 
 def team_wall():
     # profiles and the way of working, all above head height so no desk or person hides them
@@ -515,11 +543,49 @@ for n, (x, y) in enumerate(((-4.6, -2.5), (4.6, -2.5), (-15.5, 2.5), (4.2, 2.5),
 for n in range(first, len(pieces)):
     pieces[n] = (f'hall: {pieces[n][0]}', pieces[n][1], (-HALF, HALF, -HALL, HALL))
 
+# ---------- the street: what a visitor sees before walking in ----------
+LAWN, PAVING, KERB, STONE, BARK, FAR = '9CC490', 'D8D3C8', 'B4B0A8', 'E6E0D4', '7A5C43', 'BFD3E8'
+FRONT = -HALL - DEEP  # the face of the building
+box((0, FRONT - 32, -0.07), (150, 64, 0.1), LAWN, bevel=0)
+box((0, FRONT - 32, -0.045), (5.2, 64, 0.1), KERB, bevel=0)
+for k in range(20):
+    box((0, FRONT - 0.85 - k * 1.7, 0), (4.8, 1.62, 0.04), PAVING, bevel=0)
+# stone piers between the rooms, a dark roof edge, a timber portal over the door
+for x in (-HALF, -4, 4, HALF):
+    box((x, FRONT - 0.15, TALL / 2), (0.7, 0.5, TALL), STONE, bevel=0.03)
+for side in (-1, 1):
+    # frames on the street side of the big windows
+    for k in range(9):
+        box((side * (4.35 + k * 1.91), FRONT - 0.02, 2.35), (0.09, 0.12, 3.1), CHARCOAL, bevel=0)
+    for z in (0.84, 3.1, 3.86):
+        box((side * 12, FRONT - 0.02, z), (15.3, 0.12, 0.08), CHARCOAL, bevel=0)
+box((0, FRONT - 0.2, TALL + 0.3), (HALF * 2 + 1.2, 0.9, 0.6), CHARCOAL, bevel=0.03)
+box((0, FRONT - 1.4, 3.95), (8.6, 2.8, 0.16), OAK, bevel=0.03)
+for x in (-1, 1):
+    box((x * 4.1, FRONT - 2.6, 1.95), (0.22, 0.22, 3.9), OAK, bevel=0.03)
+    box((x * 3.6, FRONT - 1.4, 3.85), (0.1, 2.2, 0.04), 'FFF8E8', glow=1.6, bevel=0)
+    for n, y in enumerate((-1.9, -7.5, -13)):
+        box((x * 3.3, FRONT + y, 0.35), (1.0, 1.0, 0.7), CHARCOAL, bevel=0.04)
+        prop('potted_plant_01', (x * 3.3, FRONT + y, 0.3), x * (n + 1), 1.9)
+    for y in (-4.7, -10.2, -16):
+        cyl((x * 2.75, FRONT + y, 0.35), 0.05, 0.7, CHARCOAL)
+        ball((x * 2.75, FRONT + y, 0.74), 0.11, 'FFF4CC', glow=2.5)
+    for tx, ty, size in ((9, -7, 1.0), (15.5, -4.5, 1.25), (12.5, -13, 0.9), (24, -8, 1.3)):
+        cyl((x * tx, FRONT + ty, 1.1 * size), 0.13 * size, 2.2 * size, BARK)
+        for dx, dy, dz, rad in ((0, 0, 3.0, 1.15), (0.65, 0.2, 2.5, 0.8), (-0.6, -0.25, 2.6, 0.85)):
+            crown = ball((x * tx + dx * size, FRONT + ty + dy * size, dz * size), rad * size, '5E9A62')
+            crown.scale.z = 0.88
+screen('screen_front', (0, FRONT - 0.75, 5.35), 8.4, 1.7)
+# a pale skyline far behind the building
+for k in range(26):
+    tall = 9 + (k * 53 % 17)
+    box((-75 + k * 6, 48 + (k * 29 % 14), tall / 2), (4.6, 4, tall), FAR, glow=0.25, bevel=0)
+
 # ---------- nothing may overlap, stick through a wall, or stand where visitors walk ----------
 bpy.context.view_layer.update()
 LANES = [('hallway', -13.2, 13.2, -1.2, 1.2)]
 for id_, cx, cy, w, door, color in PLAN:
-    stop = -13.8 if id_ == 'home' else cy - (1 if door > 0 else -1) * 4.4
+    stop = -DEEP - HALL if id_ == 'home' else cy - (1 if door > 0 else -1) * 4.4
     LANES.append((f'way into {id_}', cx - 1.0, cx + 1.0, min(0, stop), max(0, stop)))
 solids = []
 for label, made, area in pieces:
@@ -555,7 +621,7 @@ panes[0].name = 'glass_all'
 # one mesh per material keeps draw calls low; LEDs stay in three blinking groups
 groups = {}
 for o in bpy.context.scene.objects:
-    if o.type != 'MESH' or (o.parent and not o.parent.name.startswith(('bot_', 'arm_'))) or o.name in ('floor', 'ceiling') or o.name.startswith(('screen_', 'sign_', 'door_', 'glass_', 'node_', 'ring', 'prop_')):
+    if o.type != 'MESH' or (o.parent and not o.parent.name.startswith(('bot_', 'arm_', 'slide_'))) or o.name in ('floor', 'ceiling') or o.name.startswith(('screen_', 'sign_', 'door_', 'glass_', 'slide_', 'node_', 'ring', 'prop_')):
         continue
     key = o.name[:5] if o.name.startswith('led_') else o.data.materials[0].name
     if o.parent:

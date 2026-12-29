@@ -13,10 +13,30 @@ export const DEPTH = 14; // of every room
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (t) => t * t * (3 - 2 * t);
 
-// where a visitor stops: just inside the door, facing the room. yaw 0 looks along +z.
+// where a visitor stops: in the doorway, facing the room. yaw 0 looks along +z.
 export const stands = plan.map(([id, , x, z, , door]) => (id === 'home'
   ? { x: 0, z: 13, yaw: Math.PI }
-  : { x, z: z + door * 5.2, yaw: door > 0 ? Math.PI : 0 }));
+  : { x, z: z + door * 6.5, yaw: door > 0 ? Math.PI : 0 }));
+
+// what must fit in view from each stand: [half its width, how far away it is]
+const frames = { street: [12, 22], home: [4, 8], team: [8.1, 10.4], contact: [7, 12.4], projects: [5, 11], ai: [7.1, 11] };
+
+// Vertical field of view that fits a room in the part of the window the panel leaves free.
+export function fovFor(id, aspect, free) {
+  if (id === 'street' && aspect < 1) return 62; // a phone sees the door, not the whole front
+  const [half, away] = frames[id];
+  const fov = (2 * Math.atan(half / away / (aspect * free)) * 180) / Math.PI;
+  return clamp(fov, 38, aspect < 1 ? 84 : 66); // upright phones show the middle; a drag shows the rest
+}
+
+// The way in: 0 on the street, 1 at the welcome spot. The door is at z = 17.4.
+export const approach = (t) => ({ x: 0, z: 40 - 27 * t, yaw: Math.PI, lift: 1.1 * (1 - t) ** 2 });
+export const doorsAt = (z) => clamp((25 - z) / 4.5, 0, 1); // 0 shut, 1 open: wide before anyone reaches them
+// how far the page has walked in; a page without the street is inside
+export const walkedIn = () => {
+  const street = document.getElementById('street');
+  return street?.offsetHeight ? clamp(window.scrollY / street.offsetHeight, 0, 1) : 1;
+};
 
 // Desks in the team room, two rows of four; index follows data/team.js
 // one row of desks, so no one hides anyone

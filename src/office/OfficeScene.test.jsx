@@ -18,10 +18,11 @@ jest.mock('three', () => {
     Raycaster: class {
       setFromCamera() {}
       intersectObject() { return mockHit ? [mockHit] : []; }
+      intersectObjects() { return []; }
     },
     SRGBColorSpace: 'srgb',
     PMREMGenerator: class { fromScene() { return { texture: {}, dispose() {} }; } dispose() {} },
-    Scene: Obj, PerspectiveCamera: Obj, HemisphereLight: Obj, DirectionalLight: Obj, MeshBasicMaterial: Obj, CanvasTexture: Obj,
+    Scene: Obj, PerspectiveCamera: Obj, HemisphereLight: Obj, DirectionalLight: Obj, PointLight: Obj, PlaneGeometry: Obj, SphereGeometry: Obj, Mesh: Obj, Color: Obj, MeshBasicMaterial: Obj, CanvasTexture: Obj,
     WebGLRenderer: class {
       constructor() {
         if (mockFail) throw new Error('no webgl');
@@ -33,6 +34,9 @@ jest.mock('three', () => {
   };
 });
 jest.mock('three/examples/jsm/environments/RoomEnvironment.js', () => ({ RoomEnvironment: class {} }));
+jest.mock('three/examples/jsm/objects/Reflector.js', () => ({
+  Reflector: class { rotation = {}; position = {}; geometry = { dispose() {} }; material = { uniforms: { strength: {} } }; dispose() {} },
+}));
 jest.mock('three/examples/jsm/loaders/DRACOLoader.js', () => ({ DRACOLoader: class { setDecoderPath() { return this; } dispose() {} } }));
 jest.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({ GLTFLoader: class { setDRACOLoader() { return this; } load(url, done) { if (mockModel) done({ scene: mockModel }); } } }));
 
@@ -84,7 +88,7 @@ const fakeOffice = () => {
 
 test('paints the signs, sees through glass and walks to a clicked room', () => {
   const fillText = jest.fn();
-  const ctx = { canvas: { width: 512, height: 360 }, fillRect() {}, strokeRect() {}, beginPath() {}, arc() {}, fill() {}, fillText, measureText: () => ({ width: 10 }) };
+  const ctx = { canvas: { width: 512, height: 360 }, fillRect() {}, strokeRect() {}, beginPath() {}, arc() {}, createLinearGradient: () => ({ addColorStop() {} }), fill() {}, fillText, measureText: () => ({ width: 10 }) };
   const spy = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
   mockModel = fakeOffice();
   document.body.innerHTML = '';

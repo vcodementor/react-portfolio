@@ -1,51 +1,84 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { architectures } from '../data/architectures';
 import { aiSkills, trending } from '../data/ai';
 import { languages, layers, extras } from '../data/stack';
-import AgentFlow from './AgentFlow';
+import { logos } from '../data/logos';
 import BlogsSection from './BlogsSection';
-import Skill from './Skill';
+import Stop from './Stop';
 import { tone } from './ui';
 
-const tabs = [['skills', 'All skills'], ['flows', 'AI systems'], ['blogs', 'Blogs']];
-// around the middle of the map, in percent
-const spots = [[20, 14], [80, 14], [16, 50], [84, 50], [20, 86], [80, 86]];
+const tabs = [['skills', 'Skills'], ['flows', 'AI systems'], ['concepts', 'Concepts'], ['blogs', 'Blog']];
+const BLUE = '#1A73E8';
+const focus = 'outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-gblue';
+const line = (dark) => (dark ? 'border-ink-muted/25' : 'border-paper-muted/20');
 
+// Tools with a logo in two columns, the rest as one sentence.
+const Tools = ({ names, darkMode }) => {
+  const rest = names.filter((name) => !logos[name]);
+  return (
+    <>
+      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+        {names.filter((name) => logos[name]).map((name) => {
+          const [Icon, color] = logos[name];
+          return (
+            <li key={name} className="flex min-w-0 items-center gap-2 text-sm">
+              {/* the tile stays white so every logo keeps its own color */}
+              <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-paper"><Icon size={20} color={color} /></span>
+              {name}
+            </li>
+          );
+        })}
+      </ul>
+      {rest.length > 0 && (
+        <p className={`mt-3 text-sm ${tone(darkMode).muted}`}>
+          {rest.length < names.length && 'Also: '}{rest.join(', ')}
+        </p>
+      )}
+    </>
+  );
+};
+
+const Skills = ({ darkMode }) => [languages, ...aiSkills, ...layers, ...extras].map((group, i) => (
+  <div key={group.title} className={`mt-6 ${i ? `border-t pt-6 ${line(darkMode)}` : ''}`}>
+    <h3 className="font-medium">{group.title}</h3>
+    {group.text && <p className={`mt-1 text-sm ${tone(darkMode).muted}`}>{group.text}</p>}
+    <Tools names={group.skills} darkMode={darkMode} />
+  </div>
+));
+
+// One AI system: what it is, its steps on a route, its tools and the systems it works with.
 const Flows = ({ darkMode, current, onPick }) => {
   const t = tone(darkMode);
   const at = architectures[current];
-  const linked = (id) => at.links.includes(id);
   return (
     <>
-      <div className="relative mt-5 h-64">
-        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-          {architectures.map((a, i) => (
-            <line key={a.id} x1="50" y1="50" x2={spots[i][0]} y2={spots[i][1]} stroke={a.color} vectorEffect="non-scaling-stroke"
-              strokeWidth={i === current || linked(a.id) ? 4 : 1.5} strokeDasharray="6 8" className="flow-line" />
-          ))}
-        </svg>
-        <span className="absolute left-1/2 top-1/2 grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-gblue-strong text-center text-sm font-bold text-white shadow-lg">Your AI product</span>
+      <ul className="mt-6 grid grid-cols-2 gap-2">
         {architectures.map((a, i) => (
-          <button key={a.id} type="button" aria-pressed={i === current} onClick={() => onPick({ flow: i })}
-            className={`absolute min-h-[44px] w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 px-2 py-1.5 text-sm font-bold text-ink shadow-md ${i === current ? 'bg-gblue-soft' : 'bg-paper'}`}
-            style={{ left: `${spots[i][0]}%`, top: `${spots[i][1]}%`, borderColor: a.color }}>
-            {a.title}
-          </button>
+          <li key={a.id}>
+            <button type="button" aria-pressed={i === current} onClick={() => onPick({ flow: i })}
+              className={`min-h-[44px] w-full rounded-xl border px-3 text-left text-sm font-medium transition-colors ${focus} ${
+                i === current ? `border-gblue-strong ${darkMode ? 'bg-gblue/20' : 'bg-gblue/10'}` : `${line(darkMode)} hover:border-gblue`}`}>
+              {a.title}
+            </button>
+          </li>
         ))}
-      </div>
-      <h3 className="mt-6 border-l-8 pl-4 text-2xl font-bold" style={{ borderLeftColor: at.color }}>{at.title}</h3>
-      <p className={`mt-2 ${t.muted}`}>{at.text}</p>
-      <div className="mt-4"><AgentFlow title={at.title} steps={at.steps} color={at.color} /></div>
-      <ol className="mt-4 grid gap-3">
+      </ul>
+      <h3 className="mt-8 text-xl font-medium">{at.title}</h3>
+      <p className={`mt-1 text-sm ${t.muted}`}>{at.text}</p>
+      <ol className="mt-6">
         {at.steps.map(([name, text], i) => (
-          <li key={name}><strong>{i + 1}. {name}.</strong> <span className={t.muted}>{text}</span></li>
+          <Stop key={name} number={i + 1} color={BLUE} last={i === at.steps.length - 1} darkMode={darkMode}>
+            <h4 className="font-medium">{name}</h4>
+            <p className={`mt-1 text-sm ${t.muted}`}>{text}</p>
+          </Stop>
         ))}
       </ol>
-      <h4 className="mt-6 font-bold">Tools</h4>
-      <ul className="mt-2 flex flex-wrap gap-2">{at.tools.map((name) => <Skill key={name} name={name} />)}</ul>
-      <h4 className="mt-6 font-bold">Works together with</h4>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {architectures.map((a, i) => linked(a.id) && (
-          <button key={a.id} type="button" onClick={() => onPick({ flow: i })} className={`min-h-[44px] rounded-full border-2 px-4 font-bold ${t.accent}`} style={{ borderColor: a.color }}>
+      <h4 className="mt-8 font-medium">Tools</h4>
+      <Tools names={at.tools} darkMode={darkMode} />
+      <h4 className="mt-8 font-medium">Works with</h4>
+      <div className="mt-1 flex flex-wrap gap-x-6">
+        {architectures.map((a, i) => at.links.includes(a.id) && (
+          <button key={a.id} type="button" onClick={() => onPick({ flow: i })} className={`min-h-[44px] text-sm font-medium underline-offset-4 hover:underline ${focus} ${t.accent}`}>
             {a.title}<span className="sr-only"> details</span>
           </button>
         ))}
@@ -54,28 +87,35 @@ const Flows = ({ darkMode, current, onPick }) => {
   );
 };
 
-const Skills = ({ darkMode }) => [languages, ...aiSkills, ...layers, ...extras].map((group) => (
-  <div key={group.title} className="mt-4 rounded-3xl border-2 p-4" style={{ borderColor: group.color, backgroundColor: `${group.color}14` }}>
-    <h3 className="border-l-8 pl-3 text-xl font-bold" style={{ borderLeftColor: group.color }}>{group.title}</h3>
-    {group.text && <p className={`mt-1 ${tone(darkMode).muted}`}>{group.text}</p>}
-    <ul className="mt-3 flex flex-wrap gap-2">{group.skills.map((name) => <Skill key={name} name={name} />)}</ul>
-  </div>
-));
+const Concepts = ({ darkMode, onPick }) => (
+  <>
+    <p className={`mt-6 text-sm ${tone(darkMode).muted}`}>The parts around the model that make AI dependable</p>
+    <ul className="mt-2">
+      {trending.map(([name, text], i) => (
+        <li key={name} className={`relative border-b py-4 last:border-b-0 ${line(darkMode)}`}>
+          <h3 className="font-medium">
+            <button type="button" onClick={() => onPick({ concept: i })} className={`text-left underline-offset-4 after:absolute after:inset-0 hover:underline ${focus}`}>{name}</button>
+          </h3>
+          <p className={`mt-1 text-sm ${tone(darkMode).muted}`}>{text}</p>
+        </li>
+      ))}
+    </ul>
+  </>
+);
 
 const Concept = ({ darkMode, at, onPick }) => {
   const t = tone(darkMode);
-  const [name, text, color, points] = trending[at];
+  const [name, text, , points] = trending[at];
+  const next = (at + 1) % trending.length;
+  const link = `inline-flex min-h-[44px] items-center gap-2 font-medium ${focus} ${t.accent}`;
   return (
-    <article className="mt-5">
-      <button type="button" onClick={() => onPick(null)} className={`min-h-[44px] font-bold ${t.accent}`}>← All concepts</button>
-      <h3 className="mt-2 border-l-8 pl-4 text-2xl font-bold" style={{ borderLeftColor: color }}>{name}</h3>
-      <p className="mt-3 text-lg">{text}</p>
-      <h4 className="mt-5 font-bold">In practice</h4>
-      <ul className={`mt-2 list-disc space-y-2 pl-5 ${t.muted}`}>{points.map((point) => <li key={point}>{point}</li>)}</ul>
-      <button type="button" onClick={() => onPick({ concept: (at + 1) % trending.length })}
-        className="mt-6 min-h-[44px] rounded-full border-2 px-4 font-bold" style={{ borderColor: color }}>
-        Next: {trending[(at + 1) % trending.length][0]}
-      </button>
+    <article className="mt-4">
+      <button type="button" onClick={() => onPick({ tab: 'concepts' })} className={link}><ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} /> All concepts</button>
+      <h3 className="mt-2 text-xl font-medium">{name}</h3>
+      <p className="mt-1">{text}</p>
+      <h4 className="mt-6 font-medium">In practice</h4>
+      <ul className={`mt-2 grid list-disc gap-2 pl-4 text-sm ${t.muted}`}>{points.map((point) => <li key={point}>{point}</li>)}</ul>
+      <button type="button" onClick={() => onPick({ concept: next })} className={`mt-4 ${link}`}>Next: {trending[next][0]} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} /></button>
     </article>
   );
 };
@@ -83,41 +123,24 @@ const Concept = ({ darkMode, at, onPick }) => {
 const AiSection = ({ darkMode, pick, onPick }) => {
   const t = tone(darkMode);
   const concept = pick?.concept;
-  const tab = pick?.tab || (pick?.flow === undefined ? 'skills' : 'flows'); // a wall screen picks a flow
+  // a screen on the wall picks a system or a concept
+  const tab = pick?.tab || (pick?.flow !== undefined && 'flows') || (concept !== undefined && 'concepts') || 'skills';
   return (
-    <section id="ai" className="py-24">
+    <section id="ai" className="py-24 [text-wrap:pretty]">
       <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">AI Skills</h2>
-      <p className={`mt-2 text-lg ${t.muted}`}>How AI systems work, how they connect, and every tool I use.</p>
-      {concept !== undefined ? <Concept darkMode={darkMode} at={concept} onPick={onPick} /> : (
-        <>
-      {tab === 'skills' && (
-        <>
-          <h3 className="mt-5 text-xl font-bold">Trending now</h3>
-          <ul className="mt-3 grid grid-cols-2 gap-2">
-            {trending.map(([name, , color], i) => (
-              <li key={name} style={{ animationDelay: `${i * 80}ms` }} className="skill-chip">
-                <button type="button" onClick={() => onPick({ concept: i })} style={{ borderColor: color }}
-                  className="min-h-[44px] w-full rounded-2xl border-2 bg-paper px-3 py-2 text-left font-bold text-ink shadow-md">
-                  {name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <div className={`mt-6 grid grid-cols-3 gap-1 rounded-full p-1 ${darkMode ? 'bg-ink-muted/20' : 'bg-paper-surface'}`}>
+      <p className={`mt-3 text-base ${t.muted}`}>How AI systems work, how they connect, and every tool I use.</p>
+      <div className={`mt-6 flex justify-between border-b ${line(darkMode)}`}>
         {tabs.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => onPick({ tab: id })}
-            className={`min-h-[44px] rounded-full px-2 text-sm font-bold ${tab === id ? 'bg-gblue-strong text-white' : ''}`}>
+            className={`-mb-px min-h-[44px] border-b-2 px-1 text-sm font-medium transition-colors ${focus} ${tab === id ? 'border-gblue-strong' : `border-transparent ${t.muted}`}`}>
             {label}
           </button>
         ))}
       </div>
-      {tab === 'flows' && <Flows darkMode={darkMode} current={pick?.flow || 0} onPick={onPick} />}
       {tab === 'skills' && <Skills darkMode={darkMode} />}
+      {tab === 'flows' && <Flows darkMode={darkMode} current={pick?.flow || 0} onPick={onPick} />}
+      {tab === 'concepts' && (concept === undefined ? <Concepts darkMode={darkMode} onPick={onPick} /> : <Concept darkMode={darkMode} at={concept} onPick={onPick} />)}
       {tab === 'blogs' && <BlogsSection darkMode={darkMode} />}
-        </>
-      )}
     </section>
   );
 };

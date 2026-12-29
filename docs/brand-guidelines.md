@@ -14,7 +14,7 @@ Light theme is the default; the dark toggle stays.
 
 Neutrals: page #FFFFFF, surface #F8F9FA, border #DADCE0, text #202124, muted #5F6368.
 
-- Rooms: Team blue, Contact green, Project Lab yellow, AI Skills red. About me (the entrance) is neutral.
+- Rooms: Team blue, Contact green, Project Lab yellow, AI Skills neutral with blue. About me (the entrance) is neutral.
 - Tints fill large areas (backgrounds, panels, floors and walls). Main colors are for edges, signs, buttons and robots.
 - No yellow or light-main-color text on white.
 
@@ -22,10 +22,10 @@ Neutrals: page #FFFFFF, surface #F8F9FA, border #DADCE0, text #202124, muted #5F
 Google Sans 400, 500, 700. Pill buttons.
 
 ## Team
-The agent team is **Team**. Members keep their product names (Claude, Codex, Antigravity, Perplexity, Meta Muse, Grok), shown as robots without logos, with the line "AI tools I work with".
+The agent team is **Team**. Members keep their product names (Perplexity, Grok, Meta Muse, Claude, Gemini, GitHub Copilot, Codex), shown as people at desks without logos, with the line "AI tools I work with". Each has one job. They always appear in process order: Research, Market, Design, Build, Interface, Polish, Review. The start (goal) and the finish (shipping) are mine.
 
 ## Skills
-Every skill in the AI Skills shows its technology logo on a white tile; without a logo it shows its first letter.
+Every skill in the AI Skills shows its technology logo on a white tile; skills without a logo are listed as text. AI Skills is a neutral room: one blue drawing on the wall, no colored frames.
 
 ## Voice
 First person, plain, proof over hype.

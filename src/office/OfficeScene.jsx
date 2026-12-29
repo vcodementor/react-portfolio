@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { projects } from '../data/projects';
 import { team } from '../data/team';
 import { architectures } from '../data/architectures';
-import { logos } from '../data/logos';
-import { plan, rooms, stands, deskAt, roomAt, stationAt, roomTops, createWalker, isEmptyArea } from './path';
-import { drawTitle, drawLogos, drawConcept, drawHire, drawLoop, drawProfile, drawName } from './screens';
+import { plan, rooms, stands, deskAt, roomAt, stationAt, roomTops, createWalker, isEmptyArea, fovFor, approach, doorsAt, walkedIn } from './path';
+import { drawTitle, drawTools, drawMap, drawSystem, drawBoard, drawRow, drawBlog, drawHire, drawLoop, drawProfile, drawName, drawFront, drawSky } from './screens';
+import { pickOf } from './picks';
+import { polish } from './polish';
 import { trending } from '../data/ai';
 
 const loop5 = (title, stages) => (ctx, t) => drawLoop(ctx, t, title, stages);
@@ -16,12 +18,22 @@ const loop5 = (title, stages) => (ctx, t) => drawLoop(ctx, t, title, stages);
 const boards = {
   screen_hire: ['contact', drawHire],
   screen_loop: ['contact', loop5('How I build', ['Idea', 'Plan', 'Build', 'Test', 'Ship'])],
-  screen_flow: ['team', loop5('How we work', ['Research', 'Design', 'Build', 'Review', 'Ship'])],
+  screen_flow: ['team', loop5('How we work', team.map(({ step }) => step))],
 };
-const EYE = 2.2; // standing eye height at the scale of the furniture
+// one tool per logo, named on the wall; the panel has them all
+const wallTools = ['Python', 'TypeScript', 'LangGraph', 'LangChain', 'CrewAI', 'MCP', 'N8N', 'Claude', 'Gemini', 'Ollama', 'Hugging Face', 'pgvector', 'Qdrant', 'GitHub Copilot'];
+const washes = { home: '#FFE3BC', ai: '#E8F0FE' }; // rooms without a color of their own
+const EYE = 1.9; // a little below standing height: less bare floor, taller rooms
+
+// Colors by material name in office.glb: [day, night, night glow]
+const skies = { 'DCEBFA_0.55': ['#D3E6FB', '#0B1530', 0.9], 'B9CDE2_0.4': ['#A9C2DE', '#27406F', 0.8], 'BFD3E8_0.25': ['#9DB9D8', '#16213F', 1] };
+const PANES = 'DCEBFA_0.55';
+const street3d = ['#6F97C2', '#FFC875']; // the same windows from the street: deeper by day, lit at night
+const tinted = /^(D9E6FC|D6EDDC|FEF1CC|EAECED|DFDFE0|D5E4FC|D2EBD9|FEF0C7|E8EAEB|DBDCDD|F3F1EC|9CC490|D8D3C8|B4B0A8|E6E0D4|5E9A62)_/; // floors, walls and the street
 
 const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail }) => {
   const mountRef = useRef(null);
+  const tipRef = useRef(null);
   const themeRef = useRef(null);
   const calls = useRef({});
   calls.current = { onReady, onPick, onProgress, onFail, panelOpen };
@@ -50,6 +62,9 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
     const sun = new THREE.DirectionalLight(0xffffff, 1.8);
     scene.add(sky);
     scene.add(sun);
+    // washes the far wall of the visited room in its color
+    const accent = new THREE.PointLight(0xffffff, 0, 16, 1.6);
+    scene.add(accent);
     // studio reflections, so metal and glass read as metal and glass
     const pmrem = new THREE.PMREMGenerator(renderer);
     const room3d = new RoomEnvironment();
@@ -61,7 +76,7 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
       sun.shadow.bias = -0.0004;
       sun.shadow.normalBias = 0.04; // no striped self-shadows
       sun.shadow.radius = 4;
-      Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 90 });
+      Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, far: 90 });
       sun.position.set(-16, 40, 14);
       renderer.shadowMap.autoUpdate = false; // nothing that casts a shadow moves: draw it once
     }
@@ -75,6 +90,21 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
     const shift = { x: 0, y: 0 }; // keeps the room centred beside the panel
     let drag = null;
     let dragged = false;
+    const lean = { x: 0, y: 0, toX: 0, toY: 0 }; // the view follows the mouse a little
+    let mouse = null; // where to look for something clickable
+    let hovered = null;
+    let walk = 1; // 0 on the street, 1 at the welcome spot
+    let street = false; // the page has its street section
+    const doors = [];
+    let lit; // the window panes
+    const panes = [0, 1].map((n) => [new THREE.Color(skies[PANES][n]), new THREE.Color(street3d[n])]); // day, night
+    let sky3d;
+    let mirror;
+    let ceiling;
+    const pace = { frames: 0, time: 0 };
+    const skyParts = [];
+    const tintedParts = [];
+    const ray = new THREE.Raycaster();
     let office;
     let floor;
     let dark = false;
@@ -106,8 +136,35 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
       mesh.material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
       mesh.castShadow = false;
       disposables.push(texture, mesh.material);
-      screens[mesh.name] = { ctx, texture, draw };
+      screens[mesh.name] = { ctx, texture, draw, mesh };
       paint(mesh.name, 99);
+    };
+
+    const aim = (x, y) => ray.setFromCamera(new THREE.Vector2((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2), camera);
+    // lights up the screen under the mouse and says what a click does
+    const hover = () => {
+      const tip = tipRef.current;
+      let label = '';
+      let next = null;
+      if (mouse) {
+        aim(mouse.x, mouse.y);
+        next = ray.intersectObjects(Object.values(screens).map(({ mesh }) => mesh), false)[0]?.object || null;
+        const room = next && plan.find(([id]) => id === (roomAt(next.position.x, next.position.z) || next.name.replace('door_', '')));
+        if (walk < 0.9) label = next?.name === 'screen_front' ? 'Walk in' : '';
+        else if (room && room[0] !== rooms[Math.round(lastGoal)][0]) label = `Go to ${room[1]}`;
+        else label = pickOf(next?.name)?.label || '';
+        if (!label) next = null;
+      }
+      if (next !== hovered) {
+        hovered?.material.color.setScalar(1);
+        next?.material.color.set('#C6DAFC'); // a blue wash shows on white boards too
+        hovered = next;
+        document.body.style.cursor = next ? 'pointer' : '';
+      }
+      if (!tip) return;
+      tip.textContent = label;
+      tip.style.opacity = label ? 1 : 0;
+      if (label) tip.style.transform = `translate(${Math.min(mouse.x + 16, window.innerWidth - 220)}px, ${mouse.y + 20}px)`;
     };
 
     const render = (t, dt) => {
@@ -117,16 +174,37 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
         settledAt = t + 0.12;
       }
       const still = motion?.matches;
-      const pose = still
+      if (!street && document.getElementById('street')) {
+        street = true;
+        walk = walkedIn(); // the loader still covers this
+      }
+      // first through the door, then to the rooms; back out only from the welcome spot
+      let pose = still
         ? { ...stands[Math.round(goal)], moving: false }
-        : walker.step(goal, dt, t >= settledAt);
+        : walker.step(walk < 0.985 ? 0 : goal, dt, t >= settledAt);
+      const atWelcome = Math.hypot(pose.x - stands[0].x, pose.z - stands[0].z) < 0.05;
+      const way = atWelcome ? walkedIn() : 1;
+      if (still) walk = Math.round(way);
+      else walk += Math.max(-0.55 * dt, Math.min(0.55 * dt, (way - walk) * (1 - Math.exp(-dt * 5))));
+      if (Math.abs(way - walk) < 0.0005) walk = way;
+      if (walk < 1) pose = { ...approach(walk), moving: Math.abs(way - walk) > 0.01 };
+      doors.forEach(({ door, x }) => { door.position.x = x + Math.sign(x) * doorsAt(pose.z) * 1.22; });
+      if (lit) {
+        const seen = Math.max(0, Math.min(1, (pose.z - 16) / 3));
+        lit.emissive.lerpColors(...panes[dark ? 1 : 0], seen);
+        if (!dark) lit.color.copy(lit.emissive);
+      }
       if (pose.moving) {
         look.yaw *= Math.exp(-dt * 4);
         look.pitch *= Math.exp(-dt * 4);
       }
-      const yaw = pose.yaw + look.yaw;
-      const position = [pose.x, EYE, pose.z];
-      const target = [pose.x + Math.sin(yaw) * 8, EYE - 0.55 + look.pitch * 8, pose.z + Math.cos(yaw) * 8];
+      const ease = 1 - Math.exp(-dt * 4);
+      lean.x += (lean.toX - lean.x) * ease;
+      lean.y += (lean.toY - lean.y) * ease;
+      const yaw = pose.yaw + look.yaw - lean.x * 0.06;
+      const eye = EYE + (pose.lift || 0);
+      const position = [pose.x, eye, pose.z];
+      const target = [pose.x + Math.sin(yaw) * 8, eye + 0.3 + (look.pitch - lean.y * 0.03) * 8, position[2] + Math.cos(yaw) * 8];
       camera.position.set(...position);
       camera.lookAt(...target);
 
@@ -135,8 +213,15 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
       const open = calls.current.panelOpen;
       const k = still ? 1 : 1 - Math.exp(-dt * 6);
       shift.x += ((open && w >= 1024 ? 216 : 0) - shift.x) * k;
-      shift.y += ((open && w < 1024 ? h * 0.17 : 0) - shift.y) * k;
+      shift.y += ((w < 1024 ? h * (open ? 0.25 : walk < 0.8 && 0.13) : 0) - shift.y) * k;
+      const here = plan[Math.round(goal)];
+      const inside = fovFor(here[0], w / h, open && w >= 1024 ? 1 - 432 / w : 1);
+      const fov = walk < 1 ? inside + (fovFor('street', w / h, 1) - inside) * (1 - walk) : inside;
+      camera.fov = still ? fov : camera.fov + (fov - camera.fov) * (1 - Math.exp(-dt * 3));
       camera.setViewOffset(w, h, shift.x, shift.y, w, h);
+      accent.position.set(here[2], 3.4, here[3] - here[5] * 3.5 + (1 - walk) * 6);
+      accent.color.set(washes[here[0]] || here[6]);
+      hover();
 
       bots.forEach((bot, i) => {
         // the host looks around; seated people barely shift in their chairs
@@ -158,8 +243,7 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
       // moving boards: repaint a few times a second, only in the room being visited
       if (!still && Math.floor(t * 8) !== tick) {
         tick = Math.floor(t * 8);
-        const here = rooms[Math.round(goal)][0];
-        Object.entries(boards).forEach(([name, [room]]) => room === here && paint(name, t));
+        Object.entries(boards).forEach(([name, [room]]) => room === here[0] && paint(name, t));
       }
       renderer.render(scene, camera);
     };
@@ -171,6 +255,17 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       render(now / 1000, dt);
+      // a slow computer keeps the walk smooth and gives up the reflections first, then sharpness
+      if (office && pace.frames < 90) {
+        pace.frames += 1;
+        pace.time += pace.frames > 30 ? dt : 0; // the first frames still compile
+        if (pace.frames === 90 && pace.time / 60 > 0.04) {
+          if (mirror?.visible) {
+            mirror.visible = false;
+            Object.assign(pace, { frames: 0, time: 0 });
+          } else renderer.setPixelRatio(1);
+        }
+      }
       frame = requestAnimationFrame(loop);
     };
     const still = () => motion?.matches && render(performance.now() / 1000, 0);
@@ -184,8 +279,6 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
       const h = window.innerHeight;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      // an upright phone needs a much taller view to fit a room's width
-      camera.fov = w < h ? Math.min(104, (2 * Math.atan(0.6 / (w / h)) * 180) / Math.PI) : 55;
       camera.updateProjectionMatrix();
       tops = roomTops();
       still();
@@ -196,7 +289,15 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
       drag = isEmptyArea(e.target) ? { x: e.clientX, y: e.clientY, yaw: look.yaw, pitch: look.pitch } : null;
     };
     const onMove = (e) => {
-      if (!drag) return;
+      if (e.pointerType === 'mouse' && !motion?.matches) {
+        lean.toX = (e.clientX / window.innerWidth) * 2 - 1;
+        lean.toY = (e.clientY / window.innerHeight) * 2 - 1;
+      }
+      mouse = e.pointerType === 'mouse' && !drag && isEmptyArea(e.target) ? { x: e.clientX, y: e.clientY } : null;
+      if (!drag) {
+        still();
+        return;
+      }
       const dx = (e.clientX - drag.x) / window.innerWidth;
       if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 8) dragged = true;
       look.yaw = Math.max(-1.3, Math.min(1.3, drag.yaw + dx * 1.8));
@@ -208,37 +309,44 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
     // click a thing to read about it, or a room to walk there; the menu is the keyboard route
     const onClick = (e) => {
       if (!office || dragged || !isEmptyArea(e.target)) return;
-      const at = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2);
-      const ray = new THREE.Raycaster();
-      ray.setFromCamera(at, camera);
-      const hit = ray.intersectObject(office, true).find(({ object }) => !/^(glass|ceiling)/.test(object?.name || ''));
+      aim(e.clientX, e.clientY);
+      const hit = ray.intersectObject(office, true).find(({ object }) => !/^(glass|slide|ceiling)/.test(object?.name || ''));
       const id = hit && roomAt(hit.point.x, hit.point.z);
+      if (walk < 0.9) {
+        if (hit && hit.point.z < 21) document.getElementById('home')?.scrollIntoView();
+        return;
+      }
       if (!id) return;
       if (id !== rooms[Math.round(lastGoal)][0]) {
         document.getElementById(id)?.scrollIntoView();
         return;
       }
-      const project = hit.object?.name.match(/^screen_p(\d)$/);
-      const flow = hit.object?.name.match(/^screen_a(\d)$/);
-      const concept = hit.object?.name.match(/^screen_c(\d)$/)?.[1];
-      const tab = { screen_tech: 'skills', screen_blog: 'blogs' }[hit.object?.name];
       const near = team.findIndex((_, i) => Math.hypot(deskAt(i).x - hit.point.x, deskAt(i).z - hit.point.z) < 1.05);
-      const card = hit.object?.name.match(/^sign_(\w+)/)?.[1];
-      if (card) calls.current.onPick?.({ member: card });
-      else if (project) calls.current.onPick?.({ project: Number(project[1]) });
-      else if (flow) calls.current.onPick?.({ flow: Number(flow[1]) });
-      else if (concept !== undefined) calls.current.onPick?.({ concept: Number(concept) });
-      else if (tab) calls.current.onPick?.({ tab });
-      else if (id === 'team' && near >= 0) calls.current.onPick?.({ member: team[near].id });
-      else calls.current.onPick?.(null);
+      const found = pickOf(hit.object?.name)?.pick;
+      calls.current.onPick?.(found || (id === 'team' && near >= 0 ? { member: team[near].id } : null));
     };
 
     const applyTheme = (next) => {
       dark = next;
-      sky.intensity = dark ? 0.35 : 0.7;
-      sun.intensity = dark ? 0.7 : 1.7;
-      scene.environmentIntensity = dark ? 0.25 : 0.65;
+      sky.intensity = dark ? 0.55 : 0.55;
+      sky.color.set(dark ? '#8AB4F8' : '#ffffff');
+      sun.intensity = dark ? 0.35 : 1.5;
+      sun.color.set(dark ? '#AECBFA' : '#FFF1DC'); // moonlight or late morning
+      accent.intensity = dark ? 20 : 3;
+      scene.environmentIntensity = dark ? 0.16 : 0.5;
+      ceiling?.material.color.set(dark ? '#171A21' : '#E4DED3');
       floor?.material.color.set(dark ? '#77787c' : '#ffffff'); // tints the wood
+      skyParts.forEach(([material, [day, night, glow]]) => {
+        material.color.set(dark ? '#000000' : day);
+        material.emissive.set(dark ? night : day);
+        material.emissiveIntensity = dark ? glow : 0.5;
+      });
+      tintedParts.forEach(([material, base]) => material.color.copy(base).multiplyScalar(dark ? 0.42 : 0.86));
+      if (sky3d) {
+        drawSky(sky3d.ctx, dark);
+        sky3d.texture.needsUpdate = true;
+      }
+      if (mirror) mirror.material.uniforms.strength.value = dark ? 0.6 : 0.42;
       still();
     };
     themeRef.current = applyTheme;
@@ -256,9 +364,19 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
           if (o.name.startsWith('bot_')) bots.push(o);
           if (o.name.startsWith('arm_')) arms.push(o);
           if (!o.isMesh) return;
+          const paintName = o.material.name || '';
+          if (skies[paintName]) skyParts.push([o.material, skies[paintName]]);
+          if (paintName === PANES) lit = o.material;
+          if (tinted.test(paintName)) tintedParts.push([o.material, o.material.color.clone()]);
+          if (o.name === 'ceiling') {
+            // it is flat to zero in the file, so it has no usable normals: unlit, and seen from below
+            o.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+            ceiling = o;
+          }
           o.castShadow = !/^(floor|ceiling)/.test(o.name);
           o.receiveShadow = true;
-          if (o.name.startsWith('glass')) {
+          if (o.name.startsWith('slide')) doors.push({ door: o, x: o.position.x });
+          if (/^(glass|slide)/.test(o.name)) {
             o.material = o.material.clone(); // shared with the rugs otherwise
             o.material.transparent = true;
             o.material.opacity = 0.22;
@@ -268,7 +386,7 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
           }
           const member = team.find((m) => `sign_${m.id}` === o.name);
           if (member) {
-            addScreen(o, (ctx) => drawProfile(ctx, member), 236, 712);
+            addScreen(o, (ctx) => drawProfile(ctx, { ...member, number: team.indexOf(member) + 1 }), 236, 712);
             paint(o.name);
           }
           const door = plan.find(([id]) => `door_${id}` === o.name);
@@ -288,16 +406,37 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
             addScreen(o, (ctx) => drawTitle(ctx, 'Vivek Patel', 'Full Stack AI Developer', '#1A73E8'), 226);
           }
           if (o.name === 'screen_welcome') addScreen(o, (ctx) => drawTitle(ctx, 'I am Vivek Patel', 'Full Stack AI Developer', '#4285F4'), 156);
-          if (o.name === 'screen_blog') addScreen(o, (ctx) => drawConcept(ctx, 'My blog  ·  click to see all posts', '#34A853'), 100, 2048);
-          if (o.name === 'screen_tech') addScreen(o, (ctx) => drawLogos(ctx, Object.keys(logos).slice(0, 24), 6), 732, 1024);
+          if (o.name === 'screen_front') addScreen(o, drawFront, 380, 1880);
+          if (o.name === 'screen_blog') addScreen(o, drawBlog, 150, 900);
+          if (o.name === 'screen_tech') addScreen(o, (ctx) => drawTools(ctx, wallTools), 1056, 1184);
+          if (o.name === 'screen_map') addScreen(o, (ctx) => drawMap(ctx, architectures), 1056, 1504);
+          if (o.name === 'screen_concepts') addScreen(o, (ctx) => drawBoard(ctx, 'Concepts'), 1056, 1184);
           const concept = o.name.match(/^screen_c(\d)$/);
-          if (concept) addScreen(o, (ctx) => drawConcept(ctx, trending[concept[1]][0], trending[concept[1]][2]), 354);
+          if (concept) addScreen(o, (ctx) => drawRow(ctx, trending[concept[1]][0]), 96, 1072);
           const flow = o.name.match(/^screen_a(\d)$/);
-          if (flow) addScreen(o, (ctx) => drawConcept(ctx, architectures[flow[1]].title, architectures[flow[1]].color), 248);
+          if (flow) addScreen(o, (ctx) => drawSystem(ctx, architectures[flow[1]].title), 192, 480);
           const desk = team.find((m) => `screen_n_${m.id}` === o.name);
           if (desk) addScreen(o, (ctx) => drawName(ctx, desk.name, desk.role, desk.color), 320, 1024);
         });
         scene.add(model);
+        const skyCtx = Object.assign(document.createElement('canvas'), { width: 8, height: 512 }).getContext('2d');
+        if (skyCtx) {
+          const texture = new THREE.CanvasTexture(skyCtx.canvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          const geometry = new THREE.SphereGeometry(150, 32, 24);
+          const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.BackSide, toneMapped: false });
+          sky3d = { ctx: skyCtx, texture };
+          disposables.push(texture, material, geometry);
+          scene.add(new THREE.Mesh(geometry, material));
+        }
+        if (!phone) {
+          mirror = new Reflector(new THREE.PlaneGeometry(41, 35), { shader: polish, textureWidth: 1024, textureHeight: 640, multisample: 0 });
+          mirror.rotation.x = -Math.PI / 2;
+          mirror.position.y = 0.036; // just above the thickest carpet
+          mirror.material.transparent = true;
+          mirror.material.depthWrite = false;
+          scene.add(mirror);
+        }
         const start = Math.round(stationAt(roomTops(), window.scrollY, window.innerHeight * 0.9));
         walker = createWalker(start);
         if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
@@ -331,6 +470,9 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
 
     return () => {
       gone = true;
+      document.body.style.cursor = '';
+      mirror?.geometry.dispose();
+      mirror?.dispose();
       draco.dispose();
       themeRef.current = null;
       cancelAnimationFrame(frame);
@@ -361,7 +503,12 @@ const OfficeScene = ({ darkMode, panelOpen, onReady, onPick, onProgress, onFail 
     themeRef.current?.(darkMode);
   }, [darkMode, panelOpen]);
 
-  return <div ref={mountRef} aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none transition-opacity duration-500" />;
+  return (
+    <>
+      <div ref={mountRef} aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none transition-opacity duration-500" />
+      <div ref={tipRef} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-30 max-w-[200px] rounded-full bg-ink px-4 py-2 text-sm font-bold text-ink-text opacity-0 transition-opacity duration-150" />
+    </>
+  );
 };
 
 export default OfficeScene;
