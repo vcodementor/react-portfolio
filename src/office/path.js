@@ -1,3 +1,7 @@
+import { team } from '../data/team';
+import { projects } from '../data/projects';
+import solids from './solids.json'; // furniture footprints [x0, x1, z0, z1], written by assets-src/office.py
+
 // The building: [id, label, x, z, width, door side, color]. The hallway runs along z = 0.
 // assets-src/office.py reads this list, so the walls and the walk always match.
 export const plan = [
@@ -9,6 +13,7 @@ export const plan = [
 ];
 export const rooms = plan.map(([id, label]) => [id, label]);
 export const DEPTH = 14; // of every room
+export const EYE = 1.9; // a little below standing height: less bare floor, taller rooms
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -19,7 +24,7 @@ export const stands = plan.map(([id, , x, z, , door]) => (id === 'home'
   : { x, z: z + door * 6.5, yaw: door > 0 ? Math.PI : 0 }));
 
 // what must fit in view from each stand: [half its width, how far away it is]
-const frames = { street: [12, 22], home: [4, 8], team: [8.1, 10.4], contact: [7, 12.4], projects: [5, 11], ai: [7.1, 11] };
+const frames = { street: [12, 22], home: [4, 8], team: [8.6, 10.4], contact: [7, 12.4], projects: [6.6, 11], ai: [7.6, 10.9] };
 
 // Vertical field of view that fits a room in the part of the window the panel leaves free.
 export function fovFor(id, aspect, free) {
@@ -53,9 +58,118 @@ export function stationAt(tops, y, travel) {
   return i + clamp((y - (tops[i + 1] - travel)) / travel, 0, 1);
 }
 
+// One object per AI concept, in the order of `trending`, along both sides of the AI room: [id, x, z].
+// assets-src/office.py reads this list too and builds each one.
+export const things = [
+  ['harness', 5.6, -5.4], ['loop', 5.6, -7.4], ['context', 5.6, -9.4], ['tools', 5.6, -11.4], ['memory', 5.6, -13.4],
+  ['orchestration', 18.4, -12.6], ['guardrails', 18.4, -10.4], ['evals', 18.4, -8.2], ['review', 18.4, -6],
+];
+
+// The benches with the project models, in the order of `projects`: up one side, along the back, down the other. [x, z]
+export const models = [[17.4, 7.6], [17.4, 10.4], [17.4, 13.2], [14.8, 15.6], [12, 15.6], [9.2, 15.6], [6.6, 13.2], [6.6, 10.4], [6.6, 7.6]];
+const system = [12, -9.7]; // the walk-around model in the AI room
+
+// everything that stands on the floor to be looked at: where it is, by name in office.glb
+export const standing = {
+  ...Object.fromEntries(things.map(([id, x, z]) => [`thing_${id}`, { x, y: 1.1, z }])),
+  ...Object.fromEntries(models.map(([x, z], i) => [`model_${i}`, { x, y: 1.05, z }])),
+  thing_system: { x: system[0], y: 1.6, z: system[1] },
+};
+
+// What scrolling stops at in each room, by name in office.glb.
+export const tours = {
+  home: ['screen_welcome'],
+  team: team.map(({ id }) => `screen_n_${id}`),
+  contact: ['screen_hire', 'screen_manager', 'screen_loop'],
+  projects: projects.map((_, i) => `model_${i}`),
+  ai: ['thing_system', ...things.slice(0, 5).map(([id]) => `thing_${id}`), 'screen_tech', 'screen_blog', ...things.slice(5).map(([id]) => `thing_${id}`)],
+};
+// page height of a room in vh: a bit of scrolling per stop, and the walk to the next room
+export const lengthOfRoom = (id) => (tours[id].length + 1) * 36 + 90;
+
+// how close to stand, and how far to step aside, clear of the furniture
+const near = { home: [4.6, 0], team: [5.2, 7], contact: [6.5, 2.5], ai: [4.4, 4] };
+function seatAt(room, name, { x, y, z }) {
+  const stand = stands[room];
+  if (standing[name]) {
+    const across = x - stand.x;
+    const away = name === 'thing_system' ? 4.4 : name.startsWith('model_') ? 3.9 : 3.3;
+    const pitch = ((y - EYE) / away) * 0.8;
+    return Math.abs(across) > 4.5 // along a side wall, or straight ahead
+      ? { x: x - Math.sign(across) * away, z, yaw: (Math.sign(across) * Math.PI) / 2, pitch }
+      : { x, z: z - Math.cos(stand.yaw) * away, yaw: stand.yaw, pitch };
+  }
+  const [away, side] = near[plan[room][0]];
+  const at = { x: clamp(x, stand.x - side, stand.x + side), z: z - Math.cos(stand.yaw) * away };
+  return { ...at, yaw: Math.atan2(x - at.x, z - at.z), pitch: ((y - EYE) / away) * 0.6 };
+}
+
+// The stroll while the page scrolls through a room, measured from its stand: from object to object and back to
+// the door. `spot` is the object in view. `places` holds where each object is; `bottom` is the end of the page.
+export function strollAt(tops, y, travel, bottom, places, whole) {
+  const room = Math.floor(stationAt(tops, y, travel));
+  const stand = { ...stands[room], pitch: 0 };
+  const names = tours[plan[room][0]].filter((name) => places[name]);
+  const stops = [stand, ...names.map((name) => seatAt(room, name, places[name])), stand];
+  const t = clamp((y - tops[room]) / ((tops[room + 1] ?? bottom) - travel - tops[room]), 0, 1) || 0;
+  const u = whole ? Math.round(t * (stops.length - 1)) : t * (stops.length - 1);
+  const i = Math.min(Math.floor(u), stops.length - 2);
+  const [a, b] = [stops[i], stops[i + 1]];
+  const part = (u - i) * 0.3 + smooth(u - i) * 0.7; // lingers at each object, never stands still
+  const mix = (key) => a[key] + (b[key] - a[key]) * part;
+  let [x, z] = [mix('x'), mix('z')];
+  if (plan[room][0] === 'ai') { // around the model in the middle, not through it
+    const far = Math.hypot(x - system[0], z - system[1]);
+    if (far < 2.5) [x, z] = [system[0] + ((x - system[0]) * 2.5) / far, system[1] + ((z - system[1]) * 2.5) / far];
+  }
+  return {
+    room, spot: u > 0.6 && u < names.length + 0.6 ? names[Math.round(u) - 1] || null : null,
+    x: x - stand.x, z: z - stand.z, yaw: turn(a.yaw, b.yaw, part) - stand.yaw, pitch: mix('pitch'),
+  };
+}
+
+// Where a visitor on foot may stand: on a floor, through the open doorways, not inside furniture.
+const onFloor = (x, z) => (Math.abs(x) < 19.4 && Math.abs(z) < 3)
+  || plan.some(([, , cx, cz, width]) => (Math.abs(x - cx) < width / 2 - 0.5 && Math.abs(z - cz) < DEPTH / 2 - 0.5)
+    || (Math.abs(x - cx) < 0.9 && Math.abs(z) < 5 && z * cz > 0));
+const inFurniture = (x, z) => solids.some(([x0, x1, z0, z1]) => x > x0 - 0.45 && x < x1 + 0.45 && z > z0 - 0.45 && z < z1 + 0.45);
+const canStand = (x, z) => onFloor(x, z) && !inFurniture(x, z);
+
+// one step on foot; sliding along what is in the way
+export function stepTo({ x, z }, dx, dz) {
+  const free = inFurniture(x, z) ? onFloor : canStand; // the tour may have left the visitor beside a chair
+  if (free(x + dx, z + dz)) return { x: x + dx, z: z + dz };
+  if (free(x + dx, z)) return { x: x + dx, z };
+  if (free(x, z + dz)) return { x, z: z + dz };
+  return { x, z };
+}
+
+// The object someone on foot is looking at from close by.
+export function spotNear({ x, z, yaw }, places) {
+  const room = roomAt(x, z);
+  let best = null;
+  let least = 0.55; // half the angle that counts as looking at it
+  (tours[room] || []).forEach((name) => {
+    if (!places[name]) return;
+    const [dx, dz] = [places[name].x - x, places[name].z - z];
+    const off = Math.abs(turn(0, Math.atan2(dx, dz) - yaw, 1));
+    if (Math.hypot(dx, dz) < (standing[name] ? 4 : 6.5) && off < least) [best, least] = [name, off];
+  });
+  return best;
+}
+
 // out of the door, along the hallway, in through the next door
 export const route = (from, to) => [from, { x: from.x, z: 0 }, { x: to.x, z: 0 }, to]
   .filter((p, i, all) => !i || Math.hypot(p.x - all[i - 1].x, p.z - all[i - 1].z) > 0.01);
+
+// from anywhere: to the middle of the room first, so the way out goes through the door
+function wayBack(from, to) {
+  const id = roomAt(from.x, from.z);
+  const room = plan.find(([name]) => name === id);
+  if (!room) return route(from, to);
+  const middle = { x: room[2], z: from.z };
+  return id === roomAt(to.x, to.z) ? [from, middle, to] : [from, ...route(middle, to)];
+}
 
 const lengthOf = (points) => points.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - points[i].x, p.z - points[i].z), 0);
 
@@ -92,13 +206,20 @@ const SPEED = 9; // floor units a second
 export function createWalker(start = 0) {
   let at = start;
   let trip = null;
+  let lost = false; // put down somewhere off the route
   let pose = { ...stands[Math.round(start)] };
 
   return {
+    place({ x, z, yaw }) {
+      pose = { x, z, yaw };
+      trip = null;
+      lost = true;
+    },
     step(goal, seconds, settled) {
       const nearest = Math.round(goal);
-      if (settled && (trip ? trip.to !== nearest : Math.abs(goal - at) > 1.25)) {
-        const points = route(pose, stands[nearest]);
+      if (settled && (trip ? trip.to !== nearest : lost || Math.abs(goal - at) > 1.25)) {
+        const points = wayBack(pose, stands[nearest]);
+        lost = false;
         trip = { to: nearest, points, from: pose.yaw, dist: 0, total: lengthOf(points) };
       }
       if (trip) {
@@ -110,7 +231,7 @@ export function createWalker(start = 0) {
         }
         return { ...pose, moving: true };
       }
-      if (Math.abs(goal - at) > 1.25) return { ...pose, moving: false }; // still scrolling past rooms
+      if (lost || Math.abs(goal - at) > 1.25) return { ...pose, moving: false }; // still scrolling past rooms
       const leg = Math.min(Math.floor(Math.min(at, goal)), legs.length - 1);
       const cap = (SPEED * seconds) / lengthOf(legs[leg]);
       const gap = goal - at;
@@ -125,7 +246,7 @@ export function createWalker(start = 0) {
 
 // false over anything readable or clickable, so those keep their normal clicks
 export const isEmptyArea = (el) =>
-  !el.closest('a,button,summary,details,nav,aside,dialog,footer,iframe,h1,h2,h3,p,ul,figure,.rounded-3xl');
+  !el.closest('[data-ui],a,button,summary,details,nav,aside,dialog,footer,iframe,h1,h2,h3,p,ul,figure,.rounded-3xl');
 
 export const roomTops = () =>
   rooms.map(([id]) => {

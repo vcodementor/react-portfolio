@@ -78,7 +78,7 @@ const node = (name, isMesh = true) => ({
   material: { color: { set() {} }, dispose() {}, clone() { return { ...this }; } },
 });
 const fakeOffice = () => {
-  const parts = ['floor', 'screen_c0', 'screen_blog', 'screen_p0', 'screen_manager', 'sign_claude', 'glass_all', 'led_1', 'node_00', 'ring']
+  const parts = ['floor', 'screen_a0', 'screen_blog', 'screen_p0', 'screen_manager', 'screen_n_claude', 'glass_all', 'led_1', 'node_00', 'ring']
     .map((name) => node(name));
   parts.push(node('agent', false), node('bot_claude', false));
   const shared = node('rug').material;
@@ -98,7 +98,7 @@ test('paints the signs, sees through glass and walks to a clicked room', () => {
   const onPick = jest.fn();
   const view = render(<OfficeScene onPick={onPick} />);
 
-  expect(fillText).toHaveBeenCalledWith('Claude', 144, 78, 352);
+  expect(fillText).toHaveBeenCalledWith('Claude', 240, 152, 240);
   expect(mockModel.parts.find((p) => p.name === 'glass_all').material.transparent).toBe(true);
   expect(mockModel.shared.transparent).toBeUndefined(); // rugs stay solid
   document.body.click();

@@ -6,7 +6,7 @@ import { architectures } from '../data/architectures';
 import { aiSkills, trending } from '../data/ai';
 import { languages, layers, extras } from '../data/stack';
 import { logos, logoShape } from '../data/logos';
-import { rooms } from '../office/path';
+import { rooms, tours } from '../office/path';
 
 jest.mock('@astryxdesign/core/theme', () => ({ Theme: ({ children }) => children, defineTheme: (t) => t }), { virtual: true });
 jest.mock('@astryxdesign/core/Button', () => ({ Button: ({ label, onClick }) => <button onClick={onClick}>{label}</button> }), { virtual: true });
@@ -85,6 +85,27 @@ test('in the 3D office the details of the visited room sit in the side panel', (
   expect(container.querySelector('aside')).toBeNull();
   act(() => mockScene.onPick({ project: 1 })); // a screen on the wall opens the panel again
   expect(panel().getByRole('heading', { name: projects[1].title })).toBeInTheDocument();
+});
+
+test('details open at an object, close on the way, stay closed when hidden, and count what was found', () => {
+  const { container } = render(<Portfolio />);
+  act(() => mockScene.onReady());
+  visit('ai');
+  act(() => mockScene.onFocus('thing_memory'));
+  expect(within(container.querySelector('aside')).getByRole('heading', { name: 'Memory' })).toBeInTheDocument();
+  expect(screen.getByText('In this office')).toBeInTheDocument();
+  expect(screen.getByText('1 of 28 discovered')).toBeInTheDocument();
+  act(() => mockScene.onFocus(null));
+  expect(container.querySelector('aside')).toBeNull();
+  act(() => mockScene.onFocus('thing_memory'));
+  expect(screen.getByText('1 of 28 discovered')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
+  act(() => mockScene.onFocus('thing_evals'));
+  expect(container.querySelector('aside')).toBeNull();
+  act(() => mockScene.onPick({ concept: 0 }));
+  expect(container.querySelector('aside')).not.toBeNull();
+  for (const names of Object.values(tours)) names.forEach((name) => act(() => mockScene.onFocus(name)));
+  expect(screen.getByRole('link', { name: "Let's talk" })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
 });
 
 test('the street shows who this is and a way in; the panel waits inside', () => {

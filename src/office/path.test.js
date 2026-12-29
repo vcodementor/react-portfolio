@@ -1,4 +1,4 @@
-import { plan, stands, stationAt, route, walkAt, createWalker, roomAt, deskAt, isEmptyArea, fovFor, approach, doorsAt, rooms, DEPTH } from './path';
+import { plan, stands, stationAt, route, walkAt, createWalker, strollAt, stepTo, spotNear, lengthOfRoom, things, standing, tours, roomAt, deskAt, isEmptyArea, fovFor, approach, doorsAt, rooms, DEPTH } from './path';
 import { team } from '../data/team';
 
 test('the visitor stays in a room and travels only near the next one', () => {
@@ -84,4 +84,71 @@ test('the way in ends at the welcome spot, through doors that are already open',
   expect(approach(1)).toMatchObject({ x: stands[0].x, z: stands[0].z, yaw: stands[0].yaw, lift: 0 });
   expect(doorsAt(approach(0).z)).toBe(0);
   for (let t = 0; t <= 1; t += 0.01) if (approach(t).z < 20) expect(doorsAt(approach(t).z)).toBe(1);
+});
+
+// every object of every tour, roughly where the model has it
+const places = Object.fromEntries(Object.entries(tours).flatMap(([id, names]) => names.map((name, i) => {
+  const [, , x, z, width, door] = plan.find(([room]) => room === id);
+  return [name, standing[name] || { x: x + ((i + 0.5) / names.length - 0.5) * width * 0.7, y: 2, z: id === 'home' ? 6.9 : z - door * 4.6 }];
+})));
+
+test('scrolling through a room shows every object once, always moves, and ends at the door', () => {
+  const tops = [];
+  rooms.reduce((top, [id]) => { tops.push(top); return top + lengthOfRoom(id) * 9; }, 1530);
+  const bottom = tops[4] + lengthOfRoom('ai') * 9;
+  rooms.forEach(([id], i) => {
+    const seen = [];
+    let last;
+    const end = (tops[i + 1] ?? bottom) - 810;
+    for (let y = tops[i]; y <= end; y += 40) {
+      const at = strollAt(tops, y, 810, bottom, places);
+      expect(at.room).toBe(i);
+      expect(roomAt(stands[i].x + at.x, stands[i].z + at.z)).toBe(id);
+      if (id === 'ai') expect(Math.hypot(stands[i].x + at.x - standing.thing_system.x, stands[i].z + at.z - standing.thing_system.z)).toBeGreaterThan(2.4);
+      if (last) expect(Math.hypot(at.x - last.x, at.z - last.z) + Math.abs(at.yaw - last.yaw)).toBeGreaterThan(0.01);
+      if (at.spot && seen[seen.length - 1] !== at.spot) seen.push(at.spot);
+      last = at;
+    }
+    expect(seen).toEqual(tours[id]);
+    const { x, z, spot } = strollAt(tops, end, 810, bottom, places);
+    expect(Math.hypot(x, z)).toBeCloseTo(0);
+    expect(spot).toBeNull();
+  });
+});
+
+test('on foot every room can be reached, and no wall can be crossed', () => {
+  const step = 0.4;
+  const seen = new Set();
+  const queue = [{ x: 0, z: 13 }];
+  const reached = new Set();
+  while (queue.length) {
+    const at = queue.pop();
+    const key = `${Math.round(at.x / step)},${Math.round(at.z / step)}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      const room = roomAt(at.x, at.z);
+      if (room) reached.add(room);
+      expect(room || (Math.abs(at.x) < 20 && Math.abs(at.z) <= 3.5)).toBeTruthy();
+      [[step, 0], [-step, 0], [0, step], [0, -step]].forEach(([dx, dz]) => queue.push(stepTo(at, dx, dz)));
+    }
+  }
+  expect([...reached].sort()).toEqual(rooms.map(([id]) => id).sort());
+  things.forEach(([, x, z]) => expect([...seen].some((k) => { // close enough to read about it
+    const [i, j] = k.split(',').map(Number);
+    return Math.hypot(i * step - x, j * step - z) < 3;
+  })).toBe(true));
+});
+
+test('after walking anywhere, scrolling leads back through the door', () => {
+  const walker = createWalker(4);
+  walker.place({ x: 18, z: -14, yaw: 0 });
+  const seen = walk(walker, 1, 900);
+  seen.forEach((p) => expect(roomAt(p.x, p.z) || Math.abs(p.z) <= 3.5).toBeTruthy());
+  expect(seen[seen.length - 1]).toMatchObject({ x: stands[1].x, z: stands[1].z });
+});
+
+test('the object someone looks at from close by is the one explained', () => {
+  expect(spotNear({ x: 8.6, z: -13.4, yaw: -Math.PI / 2 }, places)).toBe('thing_memory');
+  expect(spotNear({ x: 8.6, z: -13.4, yaw: 0 }, places)).toBeNull();
+  expect(spotNear({ x: 0, z: 0, yaw: 0 }, places)).toBeNull();
 });

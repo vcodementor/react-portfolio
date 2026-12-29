@@ -64,67 +64,15 @@ export function drawTools(ctx, names) {
   });
 }
 
-// Where the six systems hang on the drawing, from its middle in floor units: same places in assets-src/office.py.
-export const mapSpots = [[-1.45, 1.05], [1.45, 1.05], [-1.5, 0], [1.5, 0], [-1.45, -1.05], [1.45, -1.05]];
-
-// One AI product and its systems. Grey lines join the systems that work with each other.
-export function drawMap(ctx, systems) {
+// a name plate
+export function drawPlate(ctx, name, paper = '#FFFFFF', ink = '#202124') {
   const { width, height } = ctx.canvas;
-  clear(ctx, '#FFFFFF');
-  const unit = width / 4.7;
-  const at = (i) => [width / 2 + mapSpots[i][0] * unit, height / 2 - mapSpots[i][1] * unit];
-  const join = (from, to, color, thick) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = thick;
-    ctx.beginPath();
-    ctx.lineTo(...from);
-    ctx.lineTo(...to);
-    ctx.stroke();
-  };
-  systems.forEach(({ links }, i) => links.forEach((id) => join(at(i), at(systems.findIndex((s) => s.id === id)), '#DADCE0', 5)));
-  systems.forEach((_, i) => join([width / 2, height / 2], at(i), '#1A73E8', 9));
-  dot(ctx, width / 2, height / 2, 0.58 * unit, '#1A73E8');
+  clear(ctx, paper);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '600 68px system-ui';
-  ctx.fillText('Your AI', width / 2, height / 2 - 12);
-  ctx.fillText('product', width / 2, height / 2 + 62);
-  ctx.textAlign = 'left';
-}
-
-export function drawSystem(ctx, name) {
-  const { width, height } = ctx.canvas;
-  clear(ctx, '#FFFFFF');
-  ctx.strokeStyle = '#1A73E8';
-  ctx.lineWidth = 9;
-  ctx.strokeRect(4.5, 4.5, width - 9, height - 9);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#202124';
-  ctx.font = '600 66px system-ui';
-  ctx.fillText(name, width / 2, height / 2 + 23, width - 40);
-  ctx.textAlign = 'left';
-}
-
-export const drawBoard = board;
-
-// one line of the concept list
-export function drawRow(ctx, name) {
-  const { width, height } = ctx.canvas;
-  clear(ctx, '#FFFFFF');
-  ctx.fillStyle = '#DADCE0';
-  ctx.fillRect(0, 0, width, 3);
-  ctx.fillStyle = '#202124';
-  ctx.font = '500 58px system-ui';
-  ctx.fillText(name, 0, height / 2 + 21, width);
-}
-
-export function drawBlog(ctx) {
-  const { width, height } = ctx.canvas;
-  clear(ctx, '#FFFFFF');
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#174EA6';
-  ctx.font = '600 74px system-ui';
-  ctx.fillText('My blog', width / 2, height / 2 + 26);
+  ctx.fillStyle = ink;
+  const size = Math.min(height * 0.52, width * 0.13);
+  ctx.font = `600 ${size}px system-ui`;
+  ctx.fillText(name, width / 2, height / 2 + size * 0.35, width - 40);
   ctx.textAlign = 'left';
 }
 
@@ -191,33 +139,6 @@ export function drawLoop(ctx, t, title, stages) {
 }
 
 // a team member's profile card: place in the process, name, role and what they do
-export function drawProfile(ctx, { number, name, role, text, color }) {
-  const [tint, ink] = shades[color];
-  const { width, height } = ctx.canvas;
-  clear(ctx, tint);
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, width, 14);
-  dot(ctx, 74, 84, 48, color);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = color === '#FBBC04' ? '#202124' : '#FFFFFF';
-  ctx.font = 'bold 52px system-ui';
-  ctx.fillText(number, 74, 102);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = ink;
-  ctx.font = 'bold 40px system-ui';
-  ctx.fillText(name, 144, 78, width - 160);
-  ctx.font = '24px system-ui';
-  ctx.fillText(role, 144, 116, width - 160);
-  ctx.fillStyle = '#202124';
-  const lines = [''];
-  text.split(' ').forEach((word) => {
-    const next = `${lines[lines.length - 1]} ${word}`.trim();
-    if (ctx.measureText(next).width > width - 48 && lines[lines.length - 1]) lines.push(word);
-    else lines[lines.length - 1] = next;
-  });
-  lines.forEach((line, i) => ctx.fillText(line, 24, height - 62 + i * 30));
-}
-
 // the sign over the street door
 export function drawFront(ctx) {
   const { width, height } = ctx.canvas;
@@ -247,14 +168,19 @@ export function drawSky(ctx, dark) {
 }
 
 // the name on a desk with what they do, on the member's colour so it stands out
-export function drawName(ctx, name, role, color) {
+export function drawName(ctx, number, name, role) {
   const { width, height } = ctx.canvas;
-  clear(ctx, color);
-  ctx.fillStyle = color === '#FBBC04' ? '#202124' : '#FFFFFF';
+  clear(ctx, '#FFFFFF');
+  dot(ctx, 128, height / 2, 76, '#1A73E8');
   ctx.textAlign = 'center';
-  ctx.font = 'bold 120px system-ui';
-  ctx.fillText(name, width / 2, height / 2, width - 48);
-  ctx.font = '66px system-ui';
-  ctx.fillText(role, width / 2, height - 54, width - 48);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 92px system-ui';
+  ctx.fillText(number, 128, height / 2 + 32);
   ctx.textAlign = 'left';
+  ctx.fillStyle = '#202124';
+  ctx.font = '600 112px system-ui';
+  ctx.fillText(name, 240, 152, width - 272);
+  ctx.fillStyle = GREY;
+  ctx.font = '500 58px system-ui';
+  ctx.fillText(role, 240, 236, width - 272);
 }

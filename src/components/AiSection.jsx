@@ -4,7 +4,7 @@ import { aiSkills, trending } from '../data/ai';
 import { languages, layers, extras } from '../data/stack';
 import { logos } from '../data/logos';
 import BlogsSection from './BlogsSection';
-import Stop from './Stop';
+import Stop, { Route } from './Stop';
 import { tone } from './ui';
 
 const tabs = [['skills', 'Skills'], ['flows', 'AI systems'], ['concepts', 'Concepts'], ['blogs', 'Blog']];
@@ -65,14 +65,14 @@ const Flows = ({ darkMode, current, onPick }) => {
       </ul>
       <h3 className="mt-8 text-xl font-medium">{at.title}</h3>
       <p className={`mt-1 text-sm ${t.muted}`}>{at.text}</p>
-      <ol className="mt-6">
+      <Route key={at.id} className="mt-6">
         {at.steps.map(([name, text], i) => (
           <Stop key={name} number={i + 1} color={BLUE} last={i === at.steps.length - 1} darkMode={darkMode}>
             <h4 className="font-medium">{name}</h4>
             <p className={`mt-1 text-sm ${t.muted}`}>{text}</p>
           </Stop>
         ))}
-      </ol>
+      </Route>
       <h4 className="mt-8 font-medium">Tools</h4>
       <Tools names={at.tools} darkMode={darkMode} />
       <h4 className="mt-8 font-medium">Works with</h4>
@@ -105,7 +105,7 @@ const Concepts = ({ darkMode, onPick }) => (
 
 const Concept = ({ darkMode, at, onPick }) => {
   const t = tone(darkMode);
-  const [name, text, , points] = trending[at];
+  const [name, text, , points, here] = trending[at];
   const next = (at + 1) % trending.length;
   const link = `inline-flex min-h-[44px] items-center gap-2 font-medium ${focus} ${t.accent}`;
   return (
@@ -115,6 +115,8 @@ const Concept = ({ darkMode, at, onPick }) => {
       <p className="mt-1">{text}</p>
       <h4 className="mt-6 font-medium">In practice</h4>
       <ul className={`mt-2 grid list-disc gap-2 pl-4 text-sm ${t.muted}`}>{points.map((point) => <li key={point}>{point}</li>)}</ul>
+      <h4 className="mt-6 font-medium">In this office</h4>
+      <p className={`mt-1 text-sm ${t.muted}`}>{here}</p>
       <button type="button" onClick={() => onPick({ concept: next })} className={`mt-4 ${link}`}>Next: {trending[next][0]} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} /></button>
     </article>
   );

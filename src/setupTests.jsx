@@ -4,3 +4,5 @@
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
 import '@testing-library/jest-dom/extend-expect';
+// jsdom has no matchMedia, and GSAP asks for it as soon as it loads. Nothing matches: no scroll animations in tests.
+window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });

@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, CornerDownRight } from 'lucide-react';
 import { finish, start, team } from '../data/team';
-import Stop from './Stop';
+import Stop, { Route } from './Stop';
 import { tone } from './ui';
 
 const HandOver = ({ children, t }) => (
@@ -26,7 +26,7 @@ const TeamSection = ({ darkMode, pick, onPick }) => {
           <button type="button" onClick={() => onPick(null)} className={`mt-4 ${link}`}>
             <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} /> Whole team
           </button>
-          <ul className="mt-4">
+          <Route as="ul" key={one.id} className="mt-4">
             <Stop darkMode={darkMode}>
               <h4 className="font-medium">Starts from</h4>
               <p className={`mt-1 text-sm ${t.muted}`}>{(team[at - 1] || start).gives}</p>
@@ -46,10 +46,10 @@ const TeamSection = ({ darkMode, pick, onPick }) => {
                 </button>
               ) : <p className={`mt-3 text-sm ${t.muted}`}>{finish.text}</p>}
             </Stop>
-          </ul>
+          </Route>
         </>
       ) : (
-        <ul className="mt-8">
+        <Route as="ul" className="mt-8">
           <Stop darkMode={darkMode}>
             <h3 className="font-medium">{start.title}</h3>
             <p className={`mt-1 text-sm ${t.muted}`}>{start.text}</p>
@@ -74,7 +74,7 @@ const TeamSection = ({ darkMode, pick, onPick }) => {
             <h3 className="font-medium">{finish.title}</h3>
             <p className={`mt-1 text-sm ${t.muted}`}>{finish.text}</p>
           </Stop>
-        </ul>
+        </Route>
       )}
     </section>
   );

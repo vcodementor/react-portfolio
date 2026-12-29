@@ -11,6 +11,7 @@
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.9.0",
     "cypress": "^13.6.2",
+    "gsap": "^3.15.1",
     "lucide-react": "^0.513.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

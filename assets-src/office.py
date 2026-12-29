@@ -216,7 +216,7 @@ with bpy.data.libraries.load(os.path.join(os.path.dirname(os.path.abspath(__file
 PEOPLE = {o.name: o for o in dst.objects}
 
 def person(id_, y):
-    # the names stay bot_ and arm_ because the web app turns one and waves the other
+    # the names stay bot_ and arm_ because the web app moves them
     look = {'gemini': 'antigravity', 'copilot': 'growth'}.get(id_, id_)  # names these two have in people.blend
     bot, arm = PEOPLE[f'body_{look}'], PEOPLE[f'wave_{look}']
     for o in (bot, *bot.children, *arm.children):  # arm is one of bot's children
@@ -332,7 +332,7 @@ def front(w, y):
 def shell(id_, w, color):
     # built with the door at -y; walls are half-thick so neighbours meet without overlapping
     half = DEEP / 2
-    tint = '9AA0A6' if id_ == 'ai' else color  # the gallery stays neutral so the screens stand out
+    tint = '9AA0A6' if id_ in ('team', 'projects', 'ai') else color  # neutral, so the work stands out
     box((0, 0, 0.012), (w - 0.3, DEEP - 0.3, 0.02), soft(tint, 0.35), bevel=0)
     box((0, 0, 0.02), (w - 0.7, DEEP - 0.7, 0.02), soft(tint, 0.8), bevel=0)
     for side in (-1, 1):
@@ -396,10 +396,309 @@ def bookcase():
             box((x + w / 2, 0, low + 0.03 + h / 2), (w - 0.012, 0.3, h), random.choice(COLORS + ['5F6368', 'F1D9B5']), bevel=0)
             x += w
 
-def project_wall():
-    box((0, 0, 2.1), (7.4, 0.25, 3.7), CHARCOAL, bevel=0.03)
-    for n in range(9):  # one screen per project
-        screen(f'screen_p{n}', (-2.35 + (n % 3) * 2.35, -0.18, 3.3 - (n // 3) * 1.18), 2.15, 1.06)
+# ---------- the workshop: things people make, on benches ----------
+def rod(a, b, r, color):
+    # a round bar from one point to another
+    a, b = Vector(a), Vector(b)
+    o = cyl((a + b) / 2, r, (b - a).length, color)
+    o.rotation_mode = 'QUATERNION'
+    o.rotation_quaternion = (b - a).to_track_quat('Z', 'Y')
+    o.rotation_mode = 'XYZ'  # move() turns pieces by their euler angles
+    return o
+
+def tilt(o, x=0.0, y=0.0, z=0.0):
+    o.rotation_euler = (x, y, z)
+    return o
+
+def slab(loc, size, color, x=0.0, y=0.0, z=0.0, bevel=0.0):
+    # a turned box; the name keeps it out of the shared mesh cache
+    return tilt(box(loc, size, color, name='slab', bevel=bevel), x, y, z)
+
+def one_mesh(name, build):
+    # everything `build` makes becomes one clickable object; the web app finds its parts by this name
+    before = set(bpy.context.scene.objects)
+    build()
+    parts = [o for o in set(bpy.context.scene.objects) - before if not o.name.startswith(('ring', 'screen_'))]
+    framed = [o for o in parts if o.type == 'MESH']
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in framed:
+        o.data = o.data.copy()
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = framed[0]
+    bpy.ops.object.join()
+    framed[0].name = framed[0].data.name = name
+
+def floor_line(points):
+    # the blue line a project follows through the building
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        box(((x0 + x1) / 2, (y0 + y1) / 2, 0.028), (abs(x1 - x0) + 0.1, abs(y1 - y0) + 0.1, 0.012), BLUE, bevel=0)
+
+def pendant(x, y):
+    rod((x, y, 3.2), (x, y, TALL), 0.012, CHARCOAL)
+    cyl((x, y, 3.12), 0.24, 0.16, CHARCOAL)
+    cyl((x, y, 3.03), 0.19, 0.03, 'FFF4CC', glow=2.0)
+
+# nine projects as scale models, front at -y, standing on a bench top at 1.0
+def model_office():
+    box((0, 0, 1.03), (1.4, 0.9, 0.05), WHITE, bevel=0)
+    box((0, 0.44, 1.25), (1.4, 0.03, 0.4), 'DCEBFA', bevel=0)
+    for x in (-0.69, 0.69):
+        box((x, 0, 1.25), (0.03, 0.9, 0.4), WHITE, bevel=0)
+    box((0, 0.1, 1.2), (0.03, 0.66, 0.3), WHITE, bevel=0)
+    for n in range(4):
+        x = -0.52 + n * 0.12 if n < 3 else 0.35
+        box((-0.55 + n * 0.14, 0.15, 1.11), (0.1, 0.16, 0.1), OAK, bevel=0)
+        ball((-0.55 + n * 0.14, 0.29, 1.2), 0.04, COLORS[n])
+    box((0.35, 0.36, 1.27), (0.5, 0.03, 0.26), CHARCOAL, bevel=0)
+    for n in range(4):
+        box((0.23 + (n % 2) * 0.24, 0.34, 1.33 - (n // 2) * 0.12), (0.2, 0.02, 0.09), COLORS[n], bevel=0)
+    box((0, -0.28, 1.06), (1.3, 0.05, 0.015), BLUE, bevel=0)
+    for x in (-0.6, 0.6):
+        rod((x, -0.38, 1.05), (x, -0.38, 1.18), 0.012, '7A5C43')
+        ball((x, -0.38, 1.24), 0.09, GREEN)
+
+def model_typewriter():
+    box((0, 0.05, 1.14), (1.0, 0.72, 0.26), CHARCOAL, bevel=0.06)
+    slab((0, -0.2, 1.22), (0.88, 0.44, 0.1), GREY, x=0.35)
+    for r in range(3):
+        for k in range(8):
+            cyl((-0.35 + k * 0.1, -0.36 + r * 0.13, 1.25 + r * 0.045), 0.038, 0.05, WHITE)
+    rod((-0.62, 0.22, 1.4), (0.62, 0.22, 1.4), 0.075, '202124')
+    for x in (-0.62, 0.62):
+        ball((x, 0.22, 1.4), 0.09, METAL)
+    slab((0, 0.28, 1.74), (0.62, 0.012, 0.66), WHITE, x=-0.12)
+    for n, w in enumerate((0.42, 0.5, 0.36, 0.48)):
+        slab((-(0.5 - w) / 2, 0.29 - n * 0.012, 1.96 - n * 0.1), (w, 0.012, 0.028), BLUE if n == 0 else GREY, x=-0.12)
+
+def model_shop():
+    box((0, 0.12, 1.4), (1.2, 0.6, 0.8), 'F1D9B5')
+    box((0, -0.185, 1.32), (0.62, 0.02, 0.46), 'DCEBFA', bevel=0)
+    box((0.46, -0.185, 1.27), (0.2, 0.02, 0.52), OAK, bevel=0)
+    for n in range(8):
+        slab((-0.525 + n * 0.15, -0.32, 1.7), (0.15, 0.36, 0.03), (BLUE, WHITE)[n % 2], x=0.45)
+    box((0, -0.19, 1.86), (0.8, 0.05, 0.14), CHARCOAL, bevel=0)
+    for x, y, s in ((-0.5, -0.36, 0.2), (-0.3, -0.38, 0.14), (-0.46, -0.36, 0.12)):
+        box((x, y, 1.0 + s / 2 + (0.2 if s == 0.12 else 0)), (s, s, s), 'C9A27A', bevel=0.01)
+
+def model_hotel():
+    box((0, 0.1, 1.05), (1.1, 0.7, 0.08), GREY, bevel=0)
+    box((-0.12, 0.12, 1.68), (0.66, 0.5, 1.2), 'F3F1EC', bevel=0.02)
+    box((0.36, 0.12, 1.4), (0.34, 0.46, 0.64), 'E6E0D4', bevel=0.02)
+    for r in range(5):
+        for k in range(4):
+            box((-0.36 + k * 0.16, -0.135, 1.36 + r * 0.19), (0.09, 0.02, 0.11), 'FFE3A3' if (r * 3 + k) % 4 else '7FA3C7', glow=0.3 if (r * 3 + k) % 4 else 0.0, bevel=0)
+    for r in range(2):
+        for k in range(2):
+            box((0.29 + k * 0.15, -0.115, 1.38 + r * 0.19), (0.09, 0.02, 0.11), '7FA3C7', bevel=0)
+    box((-0.12, -0.24, 1.24), (0.4, 0.26, 0.04), GREEN, bevel=0)
+    for x in (-0.28, 0.04):
+        rod((x, -0.34, 1.08), (x, -0.34, 1.23), 0.014, METAL)
+    box((-0.12, -0.14, 2.36), (0.46, 0.05, 0.14), GREEN, bevel=0.01)
+
+def model_house():
+    box((0, 0, 1.03), (1.4, 0.9, 0.05), '9CC490', bevel=0)
+    box((-0.12, 0.1, 1.3), (0.8, 0.5, 0.5), WHITE)
+    for side in (-1, 1):
+        slab((-0.12 + side * 0.235, 0.1, 1.7), (0.6, 0.62, 0.05), RED, y=side * 0.72)
+    slab((-0.12, 0.1, 1.5), (0.56, 0.46, 0.56), WHITE, y=math.pi / 4)
+    box((0.12, 0.22, 1.76), (0.1, 0.1, 0.24), GREY, bevel=0)
+    box((-0.12, -0.16, 1.21), (0.14, 0.02, 0.3), OAK, bevel=0)
+    for x in (-0.37, 0.13):
+        box((x, -0.16, 1.34), (0.16, 0.02, 0.16), 'DCEBFA', bevel=0)
+    box((-0.12, -0.32, 1.06), (0.12, 0.26, 0.01), 'D8D3C8', bevel=0)
+    rod((0.5, 0.05, 1.05), (0.5, 0.05, 1.3), 0.025, '7A5C43')
+    ball((0.5, 0.05, 1.46), 0.2, '5E9A62')
+    rod((0.42, -0.34, 1.05), (0.42, -0.34, 1.32), 0.012, CHARCOAL)
+    box((0.42, -0.35, 1.29), (0.22, 0.02, 0.13), BLUE, bevel=0)
+
+def model_map():
+    for n in range(4):
+        slab((-0.48 + n * 0.32, 0, 1.1), (0.335, 0.86, 0.015), (WHITE, 'EDE8DF')[n % 2], y=(0.3, -0.3)[n % 2])
+    route_ = ((-0.55, -0.28, 1.17), (-0.3, 0.05, 1.12), (0.0, -0.08, 1.17), (0.26, 0.22, 1.12), (0.52, 0.12, 1.17))
+    for a_, b_ in zip(route_, route_[1:]):
+        rod(a_, b_, 0.022, BLUE)
+    for x, y, h, c in ((-0.55, -0.28, 0.3, CHARCOAL), (0.0, -0.08, 0.4, YELLOW), (0.52, 0.12, 0.62, RED)):
+        rod((x, y, 1.14), (x, y, 1.16 + h), 0.016, METAL)
+        ball((x, y, 1.2 + h), 0.09 + h * 0.08, c)
+
+def model_bus():
+    box((0, 0, 1.36), (1.3, 0.44, 0.36), RED, bevel=0.05)
+    box((0, 0, 1.63), (1.3, 0.44, 0.18), RED, bevel=0.03)
+    box((0, -0.225, 1.44), (1.14, 0.01, 0.15), 'DCEBFA', bevel=0)
+    box((0, -0.225, 1.6), (1.3, 0.012, 0.03), WHITE, bevel=0)
+    for k in range(4):  # an open top, for looking at the city
+        for y in (-0.1, 0.1):
+            box((-0.42 + k * 0.26, y, 1.79), (0.05, 0.15, 0.16), CHARCOAL, bevel=0)
+            box((-0.37 + k * 0.26, y, 1.73), (0.12, 0.15, 0.03), CHARCOAL, bevel=0)
+    for x in (-0.4, 0.4):
+        for y in (-0.2, 0.2):
+            rod((x, y - 0.04, 1.14), (x, y + 0.04, 1.14), 0.13, '202124')
+            rod((x, y - 0.045, 1.14), (x, y + 0.045, 1.14), 0.05, METAL)
+    box((-0.5, -0.226, 1.27), (0.14, 0.012, 0.22), CHARCOAL, bevel=0)
+    ball((0.62, -0.13, 1.25), 0.04, 'FFF4CC', glow=1.2)
+
+def model_school():
+    for n, (w, c) in enumerate(((1.0, BLUE), (0.9, YELLOW), (0.96, GREEN), (0.82, RED))):
+        slab((0.02 * (n % 2), 0, 1.07 + n * 0.13), (w, 0.62, 0.12), c, z=(0.05, -0.08, 0.1, -0.03)[n], bevel=0.015)
+        slab((0.02 * (n % 2) + 0.015, -0.012, 1.07 + n * 0.13), (w - 0.02, 0.62, 0.085), WHITE, z=(0.05, -0.08, 0.1, -0.03)[n])
+    cyl((0, 0, 1.6), 0.24, 0.18, '202124')
+    slab((0, 0, 1.71), (0.72, 0.72, 0.035), '202124', z=0.7)
+    rod((0, 0, 1.735), (0.34, -0.2, 1.735), 0.012, YELLOW)
+    rod((0.34, -0.2, 1.735), (0.36, -0.22, 1.5), 0.016, YELLOW)
+
+def model_beauty():
+    cyl((-0.42, -0.05, 1.18), 0.13, 0.34, '202124')
+    cyl((-0.42, -0.05, 1.42), 0.11, 0.16, YELLOW)
+    cyl((-0.42, -0.05, 1.58), 0.085, 0.2, RED)
+    ball((-0.42, -0.05, 1.68), 0.085, RED)
+    rod((0.12, 0.16, 1.02), (0.12, 0.16, 1.3), 0.025, METAL)
+    cyl((0.12, 0.16, 1.03), 0.18, 0.04, METAL)
+    rod((0.12, 0.13, 1.62), (0.12, 0.17, 1.62), 0.37, METAL)
+    rod((0.12, 0.115, 1.62), (0.12, 0.13, 1.62), 0.32, 'DCEBFA')
+    cyl((0.52, -0.2, 1.06), 0.2, 0.1, '202124')
+    cyl((0.52, -0.2, 1.115), 0.16, 0.02, 'E8A598')
+    slab((0.0, -0.3, 1.04), (0.5, 0.05, 0.05), '202124', z=0.2, bevel=0.02)
+
+MODELS = (model_office, model_typewriter, model_shop, model_hotel, model_house, model_map, model_bus, model_school, model_beauty)
+def bench(n):
+    def build():
+        box((0, 0, 0.95), (1.9, 1.2, 0.1), OAK, bevel=0.02)
+        box((0, 0.05, 0.3), (1.7, 0.9, 0.05), OAK, bevel=0)
+        for x in (-0.86, 0.86):
+            for y in (-0.5, 0.5):
+                box((x, y, 0.45), (0.1, 0.1, 0.9), CHARCOAL, bevel=0)
+        for k in range(3):  # rolled plans and boxes below
+            rod((-0.6 + k * 0.13, -0.3, 0.38), (-0.6 + k * 0.13, 0.4, 0.38), 0.05, (WHITE, 'F1D9B5', WHITE)[k])
+        box((0.45, 0.05, 0.46), (0.5, 0.5, 0.28), 'C9A27A', bevel=0.02)
+        MODELS[n]()
+    one_mesh(f'model_{n}', build)
+    screen(f'screen_p{n}', (0, -0.62, 0.7), 1.7, 0.36)
+
+def pegboard():
+    # hand tools on the wall, front at -y
+    box((0, 0, 2.95), (6.4, 0.06, 1.3), 'F1D9B5', bevel=0)
+    for k in range(13):
+        for r in range(3):
+            box((-3.0 + k * 0.5, -0.035, 2.5 + r * 0.42), (0.03, 0.01, 0.03), OAK, bevel=0)
+    for x in (-2.5, 1.9):  # hammers
+        rod((x, -0.07, 2.55), (x, -0.07, 3.2), 0.035, OAK)
+        box((x, -0.08, 3.25), (0.36, 0.09, 0.13), CHARCOAL, bevel=0.02)
+    box((-1.2, -0.06, 3.0), (1.3, 0.02, 0.22), METAL, bevel=0)  # saw
+    box((-1.98, -0.06, 3.0), (0.26, 0.06, 0.34), RED, bevel=0.03)
+    for k in range(5):  # screwdrivers
+        rod((0.15 + k * 0.2, -0.07, 2.6), (0.15 + k * 0.2, -0.07, 2.95), 0.014, METAL)
+        rod((0.15 + k * 0.2, -0.07, 2.95), (0.15 + k * 0.2, -0.07, 3.2), 0.04, (BLUE, YELLOW, RED, GREEN, CHARCOAL)[k])
+    box((2.75, -0.06, 2.62), (0.7, 0.02, 0.09), METAL, bevel=0)  # square
+    box((2.45, -0.06, 2.95), (0.09, 0.02, 0.6), METAL, bevel=0)
+
+# ---------- the team's line: what stands behind each agent, and the project as it leaves each desk ----------
+def easel_legs(top):
+    for x in (-0.55, 0.55):
+        rod((x, -0.05, 0.02), (x * 0.45, 0.05, top), 0.03, OAK)
+    rod((0, 0.3, 0.02), (0, 0.08, top), 0.03, OAK)
+
+def behind_perplexity():
+    bookcase()
+
+def behind_grok():
+    easel_legs(3.5)
+    box((0, 0, 2.7), (1.7, 0.05, 1.5), WHITE, bevel=0.01)
+    for k, h in enumerate((0.25, 0.4, 0.34, 0.6, 0.86)):
+        box((-0.6 + k * 0.3, -0.04, 2.1 + h / 2), (0.18, 0.03, h), GREY if k < 4 else BLUE, bevel=0)
+    line = ((-0.6, 2.55), (-0.3, 2.72), (0.0, 2.66), (0.3, 2.95), (0.62, 3.25))
+    for a_, b_ in zip(line, line[1:]):
+        rod((a_[0], -0.06, a_[1]), (b_[0], -0.06, b_[1]), 0.022, CHARCOAL)
+        ball((b_[0], -0.06, b_[1]), 0.045, CHARCOAL)
+
+def behind_muse():
+    easel_legs(3.6)
+    box((0, 0, 2.72), (1.5, 0.06, 1.6), 'EDE8DF', bevel=0.01)
+    rod((0.3, -0.05, 3.05), (0.3, -0.035, 3.05), 0.3, YELLOW)
+    slab((-0.3, -0.04, 2.45), (0.75, 0.02, 0.75), BLUE, y=0.78)
+    slab((0.32, -0.05, 2.35), (0.6, 0.02, 0.42), RED, y=-0.2)
+    rod((-0.35, -0.06, 3.12), (-0.35, -0.045, 3.12), 0.15, GREEN)
+
+def behind_claude():
+    # a building going up: finished floors below, a frame above
+    box((0, 0, 0.9), (1.4, 0.7, 1.8), 'F3F1EC', bevel=0)
+    for f in range(4):
+        z = 1.85 + f * 0.45
+        box((0, 0, z), (1.5 - f * 0.12, 0.74 - f * 0.05, 0.06), OAK, bevel=0)
+        w = 0.66 - f * 0.06
+        if f < 3:
+            for x in (-w, 0, w):
+                for y in (-0.28, 0.24):
+                    rod((x, y, z), (x, y, z + 0.45), 0.03, CHARCOAL)
+    box((-0.33, 0, 2.07), (0.6, 0.5, 0.38), BLUE, bevel=0)
+    box((0.3, 0, 2.52), (0.5, 0.46, 0.38), WHITE, bevel=0)
+    rod((0.62, 0.1, 1.8), (0.62, 0.1, 3.75), 0.03, YELLOW)
+    rod((0.75, 0.1, 3.7), (-0.55, 0.1, 3.7), 0.03, YELLOW)
+    rod((-0.4, 0.1, 3.7), (-0.4, 0.1, 3.4), 0.01, CHARCOAL)
+
+def behind_gemini():
+    rod((0, 0.1, 0.02), (0, 0.1, 3.2), 0.05, CHARCOAL)
+    box((0, 0.1, 0.03), (0.9, 0.5, 0.05), CHARCOAL)
+    for x, z, w, h in ((0, 3.05, 1.6, 0.95), (-0.42, 2.2, 0.56, 0.6), (0.35, 2.2, 0.32, 0.6)):
+        box((x, 0, z), (w, 0.07, h), CHARCOAL, bevel=0.02)
+        box((x, -0.04, z), (w - 0.08, 0.02, h - 0.08), WHITE, bevel=0)
+        box((x, -0.055, z + h / 2 - 0.12), (w - 0.08, 0.02, 0.1), BLUE, bevel=0)
+        for k in range(2):
+            box((x, -0.055, z + h / 2 - 0.26 - k * 0.13), ((w - 0.2) * (1 - k * 0.3), 0.02, 0.05), GREY, bevel=0)
+
+def behind_copilot():
+    # keys, as big as the time they save
+    box((0, 0.1, 1.0), (1.5, 0.5, 2.0), 'E6E0D4', bevel=0.02)
+    for x, z, w, c in ((-0.4, 2.36, 0.66, WHITE), (0.36, 2.36, 0.66, WHITE), (0, 3.08, 1.42, BLUE)):
+        box((x, 0.08, z), (w, 0.5, 0.66), c, bevel=0.1)
+        box((x, -0.18, z), (w - 0.18, 0.04, 0.48), c, bevel=0.03)
+    box((0.02, -0.21, 3.08), (0.6, 0.02, 0.05), WHITE, bevel=0)
+    slab((0.27, -0.21, 3.14), (0.22, 0.02, 0.05), WHITE, y=0.8)
+    slab((0.27, -0.21, 3.02), (0.22, 0.02, 0.05), WHITE, y=-0.8)
+
+def behind_codex():
+    # a test bench: every line has passed
+    box((0, 0.05, 1.8), (1.6, 0.4, 3.55), CHARCOAL, bevel=0.03)
+    box((0, -0.16, 2.75), (1.4, 0.02, 1.45), WHITE, bevel=0)
+    for k in range(5):
+        rod((-0.5, -0.2, 3.25 - k * 0.26), (-0.5, -0.17, 3.25 - k * 0.26), 0.075, GREEN)
+        box((0.12, -0.18, 3.25 - k * 0.26), ((0.8, 0.6, 0.72, 0.5, 0.66)[k], 0.02, 0.06), GREY, bevel=0)
+
+def paper(x=0.0, y=0.0, z=0.16, turn=0.0):
+    slab((x, y, z), (0.34, 0.44, 0.012), WHITE, z=turn)
+    slab((x, y - 0.0, z + 0.009), (0.22, 0.03, 0.006), BLUE, z=turn)
+
+def stage(n):
+    # 0 the brief, 1-7 the project as each agent hands it on, 8 shipped
+    cyl((0, 0, 0.08), 0.42, 0.13, 'E6E0D4')
+    if n < 3:
+        for k in range(1 + n * 2):
+            paper(0.03 * k, 0.02 * k, 0.155 + k * 0.02, 0.25 * k)
+    if n == 2:
+        for k in range(3):
+            box((-0.12 + k * 0.13, 0.05, 0.3 + k * 0.05), (0.08, 0.08, 0.14 + k * 0.1), GREY if k < 2 else BLUE, bevel=0)
+    if n == 3:
+        for x in (-0.3, 0.3):
+            box((x, 0, 0.42), (0.03, 0.03, 0.52), OAK, bevel=0)
+        for z in (0.17, 0.67):
+            box((0, 0, z), (0.63, 0.03, 0.03), OAK, bevel=0)
+    if 4 <= n <= 7:
+        box((0, 0, 0.42), (0.64, 0.22, 0.54), CHARCOAL, bevel=0.03)
+    if 5 <= n <= 7:
+        box((0, -0.12, 0.42), (0.56, 0.02, 0.46), WHITE, bevel=0)
+    if n in (6, 7):
+        box((0, -0.135, 0.59), (0.56, 0.02, 0.1), BLUE, bevel=0)
+        box((-0.13, -0.135, 0.41), (0.22, 0.02, 0.18), YELLOW, bevel=0)
+        for k in range(3):
+            box((0.13, -0.135, 0.47 - k * 0.07), (0.2, 0.02, 0.03), GREY, bevel=0)
+        box((0.09, -0.135, 0.26), (0.14, 0.02, 0.05), RED, bevel=0)
+    if n == 7:
+        rod((0.33, -0.17, 0.66), (0.33, -0.12, 0.66), 0.1, GREEN)
+    if n == 8:
+        box((0, 0, 0.42), (0.62, 0.5, 0.54), 'C9A27A', bevel=0.02)
+        for z in (0.24, 0.6):
+            box((0, 0, z), (0.64, 0.52, 0.05), OAK, bevel=0)
+        box((0, 0, 0.7), (0.12, 0.53, 0.02), BLUE, bevel=0)
+        box((0, -0.262, 0.42), (0.12, 0.02, 0.55), BLUE, bevel=0)
 
 def stand_screen(name, w, h, z):
     screen(name, (0, 0, z), w, h)
@@ -441,12 +740,7 @@ def sign(name, w, h, z):
         cyl((x, 0.05, (z + h / 2 + TALL) / 2), 0.012, TALL - z - h / 2, CHARCOAL)
 
 # ---------- rooms, each built around its middle with the door at -y ----------
-def host():
-    # the turn lives on a holder, because the web app sets the person's own rotation
-    person('host', 0.3).parent = empty('host_turn', (0, 0, 0))
-
 def entrance(w, color):
-    piece('host', host, 0.4, -3.4, math.pi)  # says hello, turned to face the visitor
     piece('welcome', lambda: sign('screen_welcome', 3.6, 1.1, 3.65), 0, -3.6, math.pi)
     item('sofa left', 'sofa_02', -2.7, -1.0, math.pi / 2, 1.4)
     item('sofa right', 'sofa_02', 2.7, -1.0, -math.pi / 2, 1.4)
@@ -455,14 +749,17 @@ def entrance(w, color):
         item('plant', 'potted_plant_02', x, 2.4, x, 1.9)
 
 def team_room(w, color):
-    for i, (id_, tint) in enumerate(TEAM):
+    floor_line([(0, -7), (0, 0.2), (-8.4, 0.2), (-8.4, 1.8), (8.4, 1.8)])
+    for n in range(9):  # the project moves along the line and grows
+        piece(f'stage {n}', lambda: stage(n), (n - 4) * 2.05, 1.8)
+    for i, (id_, _) in enumerate(TEAM):
         # same places as deskAt() in path.js: one row, so no desk hides another
         x = (i - 3) * 2.05
-        cyl((x, 4.6, 0.036), 0.98, 0.012, soft(tint, 0.55))
-        piece(f'seat {id_}', lambda: workstation(id_, tint), x, 4.4)
-    piece('team wall', team_wall, 0, 6.35)
-    for x, c in ((-9, RED), (-7.4, YELLOW), (7.4, GREEN), (9, BLUE)):
-        piece('beanbag', lambda: beanbag(c), x, -5.3)
+        piece(f'seat {id_}', lambda: workstation(id_, CHAR), x, 4.4)
+        piece(f'behind {id_}', globals()[f'behind_{id_}'], x, 6.32)
+        pendant(x, 3.6)
+    for x in (-9, -7.4, 7.4, 9):
+        piece('beanbag', lambda: beanbag('CFCAC0'), x, -5.3)
     for x in (-11, 11):
         item('plant', 'potted_plant_01', x, -5.6, x, 2.0)
 
@@ -478,45 +775,162 @@ def contact_room(w, color):
     piece('loop board', lambda: stand_screen('screen_loop', 3.4, 2.2, 2.6), 5.6, 5.8)
 
 def project_room(w, color):
-    piece('project wall', project_wall, 0, 4.6)
-    item('table', 'modern_coffee_table_01', 0, -0.2, math.pi / 2, 1.4)
-    for x in (-2.8, 2.8):
-        item('armchair', 'modern_arm_chair_01', x, -0.6, math.pi, 1.4)
+    # benches along three sides; the places come from `models` in path.js, seen from the door
+    floor_line([(0, -7), (0, -4.4), (-3.9, -4.4), (-3.9, 3.0), (3.9, 3.0), (3.9, -4.4), (0, -4.4)])
+    for n, (x, z) in enumerate(BENCHES):
+        x, y = 12 - float(x), float(z) - 10.5
+        piece(f'project {n}', lambda: bench(n), x, y, 0 if abs(x) < 4.5 else math.copysign(math.pi / 2, -x))
+        pendant(x, y)
     for x in (-1, 1):
-        item('plant', 'potted_plant_01', x * 6.4, 5.0, x, 2.1)
-        piece('bookcase', bookcase, x * 7.0, -0.5, -x * math.pi / 2)
+        item('plant', 'potted_plant_01', x * 6.4, 5.6, x, 1.9)
+        piece('pegboard', pegboard, x * 7.75, 0.2, -x * math.pi / 2)
 
 def wall_screen(name, x, z, w, h):
     screen(name, (x, 0, z), w, h)
 
-def sheet(name, x, z, w, h):
-    # a clickable part of a board, without a frame of its own
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(x, -0.012, z), rotation=(math.pi / 2, 0, 0))
-    o = bpy.context.object
-    o.scale = (w, h, 1)
-    finish(name, mat(DARK, 0.0).copy(), None)
-
 def gallery():
-    # tools, one drawing of an AI product, concepts; the blog below the middle
-    box((0, 0.2, 2.25), (12.7, 0.1, 3.9), 'F8F9FA', bevel=0)
-    wall_screen('screen_tech', -4.35, 2.45, 3.7, 3.3)
-    wall_screen('screen_map', 0, 2.45, 4.7, 3.3)
-    for n, (x, z) in enumerate(((-1.45, 1.05), (1.45, 1.05), (-1.5, 0), (1.5, 0), (-1.45, -1.05), (1.45, -1.05))):  # mapSpots in screens.js
-        sheet(f'screen_a{n}', x, 2.45 + z, 1.5, 0.6)
-    wall_screen('screen_concepts', 4.35, 2.45, 3.7, 3.3)
-    for n in range(9):  # one line per concept
-        sheet(f'screen_c{n}', 4.35, 3.54 - n * 0.3, 3.35, 0.3)
-    wall_screen('screen_blog', 0, 0.47, 2.4, 0.4)
+    # tools and the blog on the far wall
+    wall_screen('screen_tech', -5.4, 2.65, 3.9, 3.1)
+    wall_screen('screen_blog', 5.6, 2.9, 2.8, 1.5)
 
-def team_wall():
-    # profiles and the way of working, all above head height so no desk or person hides them
-    box((0, 0.2, 3.43), (14.2, 0.1, 1.96), '202124', bevel=0)
-    for i, (id_, _) in enumerate(TEAM):
-        wall_screen(f'sign_{id_}', (i % 4 - 2) * 2.75 + (1.375 if i > 3 else 0), 3.92 - (i // 4) * 0.94, 2.65, 0.88)
-    wall_screen('screen_flow', 5.5, 3.45, 2.65, 1.82)
+def figure(x, y, z, color, size=1.0):
+    cyl((x, y, z + 0.1 * size), 0.075 * size, 0.2 * size, color)
+    ball((x, y, z + 0.26 * size), 0.07 * size, color)
+
+def system():
+    # an AI product and the six systems it is made of, to walk around
+    core = (0, 0, 1.62)
+    spots = [(-1.2, 0.55, 2.45), (1.2, 0.55, 2.45), (-1.25, 0, 1.5), (1.25, 0, 1.5), (-1.05, -0.8, 0.62), (1.05, -0.8, 0.62)]
+    def build():
+        cyl((0, 0, 0.12), 1.9, 0.16, 'E6E0D4')
+        cyl((0, 0, 0.7), 0.1, 1.1, CHARCOAL)
+        box(core, (1.16, 0.4, 0.86), BLUE, bevel=0.06)
+        for x, y, z in spots:
+            rod(core, (x, y + 0.08, z), 0.035, BLUE)
+            rod((x, y + 0.08, 0.15), (x, y + 0.08, z), 0.022, CHARCOAL)
+            box((x, y + 0.06, z + 0.19), (0.9, 0.34, 0.04), OAK, bevel=0)
+        tops = [(x, y + 0.04, z + 0.21) for x, y, z in spots]
+        x, y, z = tops[0]  # AI agent
+        figure(x, y, z, BLUE, 1.3)
+        x, y, z = tops[1]  # RAG: documents
+        for k in range(5):
+            box((x - 0.2 + k * 0.1, y, z + 0.15), (0.08, 0.22, 0.24 + (k % 3) * 0.05), (GREEN, WHITE, YELLOW, WHITE, RED)[k], bevel=0)
+        x, y, z = tops[2]  # Multi-agent
+        for k in range(3):
+            figure(x - 0.24 + k * 0.24, y, z, (RED, YELLOW, GREEN)[k])
+        x, y, z = tops[3]  # MCP tools: one plug, many sockets
+        box((x + 0.12, y, z + 0.13), (0.36, 0.26, 0.26), CHARCOAL)
+        rod((x - 0.34, y, z + 0.13), (x - 0.06, y, z + 0.13), 0.05, YELLOW)
+        x, y, z = tops[4]  # Fine-tuning: sliders
+        for k in range(3):
+            rod((x - 0.22 + k * 0.22, y, z), (x - 0.22 + k * 0.22, y, z + 0.32), 0.015, METAL)
+            box((x - 0.22 + k * 0.22, y - 0.01, z + (0.1, 0.24, 0.16)[k]), (0.13, 0.08, 0.06), (GREY, BLUE, GREY)[k], bevel=0)
+        x, y, z = tops[5]  # Evals and safety: a tick
+        slab((x - 0.09, y, z + 0.12), (0.2, 0.08, 0.07), GREEN, y=0.8)
+        slab((x + 0.08, y, z + 0.18), (0.36, 0.08, 0.07), GREEN, y=-0.9)
+    one_mesh('thing_system', build)
+    screen('screen_core', (0, -0.27, 1.62), 1.0, 0.62)
+    for n, (x, y, z) in enumerate(spots):
+        screen(f'screen_a{n}', (x, y - 0.1, z), 1.24, 0.3)
+
+def torus(loc, major, minor, color, name=None):
+    bpy.ops.mesh.primitive_torus_add(location=loc, rotation=(math.pi / 2, 0, 0), major_radius=major, minor_radius=minor, major_segments=40, minor_segments=8)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    return finish(name, mat(color), None)
+
+# ---------- the AI concepts as things, front at -y, standing on a 0.2 plinth ----------
+def harness():
+    # a control desk: limits, switches and one screen
+    box((0, 0.1, 0.6), (1.2, 0.5, 0.8), CHARCOAL)
+    top = box((0, -0.05, 1.08), (1.3, 0.7, 0.08), GREY, name='x')
+    top.rotation_euler.x = 0.45
+    for n in range(4):
+        cyl((-0.45 + n * 0.3, -0.2, 1.1), 0.07, 0.1, COLORS[n], glow=0.4)
+    box((0, 0.22, 1.42), (0.8, 0.05, 0.4), 'AECBFA', glow=0.8, bevel=0)
+
+def loop():
+    cyl((0, 0, 0.4), 0.06, 0.4, METAL)
+    torus((0, 0, 1.12), 0.5, 0.07, BLUE, name='ring')  # the web app turns it
+    ball((0, 0, 1.12), 0.16, YELLOW, glow=0.8)
+
+def context():
+    # a small desk: only so much fits on it
+    box((0, 0, 0.92), (1.1, 0.7, 0.07), OAK)
+    for x in (-0.48, 0.48):
+        for y in (-0.28, 0.28):
+            box((x, y, 0.55), (0.06, 0.06, 0.7), OAK, bevel=0)
+    for n in range(7):
+        box((-0.28, 0, 0.98 + n * 0.045), (0.4, 0.5, 0.03), (WHITE, BLUE, WHITE, YELLOW)[n % 4], bevel=0)
+    box((0.26, -0.05, 0.97), (0.36, 0.46, 0.015), WHITE, bevel=0)
+
+def tools():
+    box((0, 0, 0.7), (1.0, 0.6, 0.22), GREY)
+    box((0, 0, 0.98), (1.1, 0.55, 0.4), RED)
+    cyl((0, 0, 1.52), 0.035, 0.8, CHARCOAL).rotation_euler.y = math.pi / 2
+    for x in (-0.38, 0.38):
+        box((x, 0, 1.34), (0.05, 0.05, 0.38), CHARCOAL, bevel=0)
+    box((0, 0, 0.4), (0.7, 0.4, 0.4), GREY)
+    for n, x in enumerate((-0.2, 0.0, 0.2)):
+        cyl((x, 0.12, 1.28), 0.03, 0.3, (METAL, YELLOW, BLUE)[n])
+
+def memory():
+    box((0, 0.1, 0.85), (0.8, 0.6, 1.3), GREY)
+    for n, y in enumerate((-0.22, -0.22, -0.42)):  # the top drawer is open
+        box((0, y, 0.45 + n * 0.41), (0.7, 0.06, 0.36), WHITE)
+        box((0, y - 0.05, 0.45 + n * 0.41), (0.24, 0.04, 0.04), CHARCOAL, bevel=0)
+    box((0, -0.3, 1.2), (0.62, 0.2, 0.2), GREY, bevel=0)
+    for n in range(4):
+        box((-0.22 + n * 0.15, -0.31, 1.4), (0.13, 0.16, 0.2), COLORS[n], bevel=0)
+
+def orchestration():
+    # one stand that leads, four players around it
+    cyl((0, 0.15, 0.65), 0.04, 0.9, CHARCOAL)
+    top = box((0, 0.1, 1.15), (0.7, 0.05, 0.45), CHARCOAL, name='x')
+    top.rotation_euler.x = -0.5
+    box((0, 0.06, 1.17), (0.5, 0.05, 0.32), WHITE, name='x', bevel=0).rotation_euler.x = -0.5
+    for n, (x, y) in enumerate(((-0.55, -0.1), (-0.25, -0.42), (0.25, -0.42), (0.55, -0.1))):
+        cyl((x, y, 0.4), 0.1, 0.4, COLORS[n])
+        ball((x, y, 0.7), 0.1, COLORS[n])
+
+def guardrails():
+    for x in (-0.6, 0.6):
+        box((x, 0, 0.7), (0.16, 0.2, 1.0), CHARCOAL)
+        ball((x, 0, 1.27), 0.09, RED, glow=0.8)
+    for n in range(6):
+        box((-0.44 + n * 0.176, 0, 0.95), (0.176, 0.09, 0.16), (RED, WHITE)[n % 2], bevel=0)
+
+def evals():
+    cyl((0, 0, 0.75), 0.05, 1.1, CHARCOAL)
+    box((0, 0, 1.3), (1.2, 0.06, 0.06), CHARCOAL, name='x').rotation_euler.y = 0.14
+    for x, z, c in ((-0.55, 0.98, GREEN), (0.55, 0.82, RED)):
+        cyl((x, 0, z + 0.2), 0.012, 0.42, METAL)
+        cyl((x, 0, z), 0.26, 0.04, METAL)
+        box((x, 0, z + 0.12), (0.2, 0.2, 0.2), c)
+
+def review():
+    cyl((0, 0, 0.55), 0.42, 0.7, WHITE)
+    cyl((0, 0, 0.94), 0.46, 0.08, CHARCOAL)
+    cyl((0, 0, 1.05), 0.34, 0.16, GREEN, glow=0.5)
+
+def thing(n, id_):
+    def build():
+        cyl((0, 0, 0.12), 0.85, 0.16, 'E6E0D4')
+        globals()[id_]()
+    one_mesh(f'thing_{id_}', build)
+    cyl((0, 0.7, 1.1), 0.025, 2.1, CHARCOAL)
+    screen(f'screen_t{n}', (0, 0.66, 2.1), 1.5, 0.36)
+
+THINGS = re.findall(r"\['(\w+)', ([\d.]+), -([\d.]+)\]", open(os.path.join(SRC, 'office', 'path.js')).read())
+BENCHES = re.findall(r'\[([\d.]+), ([\d.]+)\]', re.search(r'models = (.*);', open(os.path.join(SRC, 'office', 'path.js')).read()).group(1))
+assert len(THINGS) == 9 and len(BENCHES) == 9, (THINGS, BENCHES)
 
 def ai_room(w, color):
     piece('gallery', gallery, 0, 4.4)
+    piece('system', system, 0, -0.8)
+    floor_line([(0, -7), (0, -2.6)])
+    for n, (id_, x, y) in enumerate(THINGS):  # turned to face the aisle
+        x, y = float(x) - 12, float(y) - 10.5
+        piece(id_, lambda: thing(n, id_), x, y, math.pi / 2 if x < 0 else -math.pi / 2)
 
 for id_, cx, cy, w, door, color in PLAN:
     before, first = set(bpy.context.scene.objects), len(pieces)
@@ -533,6 +947,7 @@ for x in range(-16, 17, 8):
     light(x, 0, 4.5, 0.3)
 for side in (-1, 1):
     box((side * (HALF - 0.05), 0, TALL / 2), (0.1, HALL * 2, TALL), PLASTER, bevel=0)
+floor_line([(-12, 0), (12, 0)])
 piece('coffee bar', coffee_bar, -HALF + 0.9, 0, math.pi / 2)
 for y in (-1.4, 0, 1.4):
     item('stool', 'bar_chair_round_01', -HALF + 2.2, y, 0, 1.1)
@@ -603,6 +1018,9 @@ for n, (label, area, b) in enumerate(solids):
     for other, _, c in solids[n + 1:]:
         if hits(b, c):
             problems.append(f'{label} overlaps {other} {[round(v, 2) for v in b]} {[round(v, 2) for v in c]}')
+# footprints for walking on foot: everything below head height
+with open(os.path.join(SRC, 'office', 'solids.json'), 'w') as f:
+    f.write('[\n' + ',\n'.join(json.dumps([round(v, 2) for v in (b[0], b[1], -b[3], -b[2])]) for _, _, b in solids if b[4] < 1.7) + '\n]\n')
 print('shelf levels', shelf_levels)
 print('pieces', len(solids), 'problems', len(problems))
 if problems:
@@ -621,7 +1039,7 @@ panes[0].name = 'glass_all'
 # one mesh per material keeps draw calls low; LEDs stay in three blinking groups
 groups = {}
 for o in bpy.context.scene.objects:
-    if o.type != 'MESH' or (o.parent and not o.parent.name.startswith(('bot_', 'arm_', 'slide_'))) or o.name in ('floor', 'ceiling') or o.name.startswith(('screen_', 'sign_', 'door_', 'glass_', 'slide_', 'node_', 'ring', 'prop_')):
+    if o.type != 'MESH' or (o.parent and not o.parent.name.startswith(('bot_', 'arm_', 'slide_'))) or o.name in ('floor', 'ceiling') or o.name.startswith(('screen_', 'sign_', 'door_', 'glass_', 'slide_', 'node_', 'ring', 'prop_', 'thing_', 'model_')):
         continue
     key = o.name[:5] if o.name.startswith('led_') else o.data.materials[0].name
     if o.parent:
